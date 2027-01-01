@@ -1,9 +1,9 @@
 // Joins the rules to the screen, the sound and the players' hands. Screens: home, rooms, settings, play, paused, end.
-import { U, T } from '../rules/tuning.js';
+import { T } from '../rules/tuning.js';
 import { LEVELS } from '../rules/levels.js';
 import { Game } from '../rules/game.js';
 import { follower } from '../rules/follower.js';
-import { View } from './draw.js';
+import { View } from './view.js';
 import { Sound } from './sound.js';
 import { Hands } from './hands.js';
 import { NAME, C } from './colors.js';
@@ -40,22 +40,24 @@ function pause() { if (screen === 'play' && game.phase !== 'won') show('paused')
 function openSettings(back) {
   from = back; $('music').value = store.music; $('sfx').value = store.sfx; $('calm').checked = calm();
   const k = $('keys'); k.replaceChildren();
-  for (const [who, text] of [['Sun', 'A and D walk, W hops, S is fast forward'], ['Moon', 'Left and right arrows walk, up hops, down is fast forward'], ['Just me', 'either set, and Q changes who you are'], ['Controller', 'stick walks, A hops, X is fast forward, LB changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
+  for (const [who, text] of [['Sun', 'W A S D to walk, E is fast forward'], ['Moon', 'arrow keys to walk, Enter is fast forward'], ['Just me', 'either set, Space is fast forward, Q changes who you are'], ['Controller', 'stick to walk, A is fast forward, Y changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
   show('settings');
 }
 function openRooms() {
   const list = $('roomList'); list.replaceChildren();
-  LEVELS.forEach((l, i) => [['two', 'Two players'], ['solo', 'Just me']].forEach(([m, label]) => {
-    const b = el('button'), got = store.stars[`${l.id}-${m}`] || 0; b.type = 'button'; b.append(l.name, el('small', '', `${label}, ${got === 2 ? 'two stars' : got === 1 ? 'one star' : 'not finished yet'}`));
-    b.onclick = () => start(i, m); list.append(b);
-  }));
+  LEVELS.forEach((l, i) => {
+    const b = el('button'), two = store.stars[`${l.id}-two`] || 0, one = store.stars[`${l.id}-solo`] || 0; b.type = 'button';
+    const marks = el('span', 'marks'); for (const [n, label] of [[two, 'Two players'], [one, 'Just me']]) { const m = el('small', '', label); m.append(star(n > 0), star(n > 1)); m.setAttribute('aria-label', `${label}: ${n} of 2 stars`); marks.append(m); }
+    b.append(el('b', '', `${i + 1}. ${l.name}`), marks); b.onclick = () => start(i, mode); list.append(b);
+  });
+  for (const [id, m] of [['asTwo', 'two'], ['asOne', 'solo']]) { $(id).classList.toggle('main', mode === m); $(id).setAttribute('aria-pressed', String(mode === m)); }
   show('rooms');
 }
 function back() {
   if (screen === 'rooms') show('home'); else if (screen === 'settings') show(from === 'paused' ? 'paused' : 'home');
   else if (screen === 'paused') show('play'); else if (screen === 'play') pause(); else if (screen === 'end') goHome();
 }
-const star = (on) => svg([{ d: 'M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z', fill: on ? C.ink : 'none', stroke: on ? C.ink : C.stoneTop, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }]);
+const star = (on) => svg([{ d: 'M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z', fill: on ? C.ink : 'none', stroke: on ? C.ink : C.quiet, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }]);
 function showEnd() {
   const r = game.result, id = `${LEVELS[index].id}-${mode}`, lastRoom = index === LEVELS.length - 1;
   store.stars[id] = Math.max(store.stars[id] || 0, r.stars); save(store);
@@ -68,7 +70,9 @@ function showEnd() {
 // ---------- the strip under the field: one card, and on a touch screen one set of controls, for each pair of hands
 function buildHands() {
   const box = $('hands'); box.replaceChildren(); seats = [];
+  $('play').classList.toggle('thumbs', hands.kind === 'touch'); $('play').classList.toggle('alone', mode === 'solo');
   box.classList.toggle('touch', hands.kind === 'touch');
+  box.classList.toggle('pads', hands.kind === 'touch');
   for (const s of mode === 'solo' ? [0] : [0, 1]) {
     const h = el('div', `hand s${s}${mode === 'solo' ? ' only' : ''}`), card = el('div', 'card'), slots = [];
     for (const w of mode === 'solo' ? [0, 1] : [s]) {
@@ -81,11 +85,11 @@ function buildHands() {
     h.append(card);
     if (hands.kind !== 'touch') {
       const pad = hands.pads[s] || (mode === 'solo' && hands.pads[0]);
-      h.append(el('div', 'keys', pad ? 'Stick walks, A hops, X is ▸▸ (hold it here to redo)' : mode === 'solo' ? 'Arrows or A D walk, W hops, S is ▸▸, Q changes who you are' : s ? '← → walk, ↑ hops, ↓ is ▸▸ (hold it here to redo)' : 'A D walk, W hops, S is ▸▸ (hold it here to redo)'));
+      h.append(el('div', 'keys', pad ? 'Stick to walk, A is ▸▸ (hold it here to redo)' : mode === 'solo' ? 'Arrows or W A S D to walk, Space is ▸▸, Q changes who you are' : s ? 'Arrow keys to walk, Enter is ▸▸ (hold it here to redo)' : 'W A S D to walk, E is ▸▸ (hold it here to redo)'));
     } else {
-      const pad = el('div', 'pad'), stick = el('div', 'stick'), btns = el('div', 'btns'), fast = el('button', 'ff'), jump = el('button', 'jump', 'Jump');
-      stick.append(el('i')); stick.setAttribute('aria-label', 'Walk'); fast.type = jump.type = 'button'; fast.setAttribute('aria-label', 'Fast forward'); fast.append(svg([{ d: 'M3 5l9 7-9 7zM12 5l9 7-9 7z', fill: 'currentColor' }])); btns.append(fast, jump);
-      pad.append(...(s ? [btns, stick] : [stick, btns])); hands.stick(stick, s); hands.button(fast, s, 'fast'); hands.button(jump, s, 'jump'); h.append(pad);
+      const pad = el('div', 'pad'), stick = el('div', 'stick'), fast = el('button', 'ff');
+      stick.append(el('b'), el('i')); stick.setAttribute('aria-label', 'Walk'); fast.type = 'button'; fast.setAttribute('aria-label', 'Fast forward'); fast.append(svg([{ d: 'M3 5l9 7-9 7zM12 5l9 7-9 7z', fill: 'currentColor' }]));
+      pad.append(...(s ? [fast, stick] : [stick, fast])); hands.stick(stick, s); hands.button(fast, s); h.append(pad);
     }
     box.append(h); seats.push({ s, h, slots, redo, fill, swap });
   }
@@ -108,22 +112,24 @@ function say(text, seconds = 0) { if ($('news').textContent !== text) $('news').
 function freezeNews() {
   const l = LEVELS[index], n = game.number, me = NAME[game.seat], full = game.seats.filter((s) => game.full(s));
   if (full.length) return say(full.length === 2 ? 'You both have 3 ghosts, the most. Redo one, or your next run won’t leave a ghost.' : `${NAME[full[0]]} has 3 ghosts, the most. Redo one, or the next run won’t leave a ghost.`);
-  if (n === 1 && !game.tapes.length) return say(mode === 'solo' ? `${l.goal} You’re ${me} first. The clock starts when you move.` : `${l.goal} The clock starts when somebody moves.`);
-  if (n >= 4) return say(mode === 'solo' ? l.soloHint : l.hint);
-  if (!game.tapes.length) return say('Time is stopped. Take as long as you like.');
-  if (mode === 'solo') return say(n === 2 ? `Now you’re ${me}. Your ghost will do exactly what you just did.` : `You’re ${me}. Time is stopped, so take as long as you like.`);
-  return say(n === 2 ? 'Those are your ghosts. They’ll do exactly what you just did.' : 'Time is stopped. Plan the next ten seconds.');
+  if (n === 1 && !game.tapes.length) return say(index === 0 ? (mode === 'solo' ? `Get everyone home. You’re ${me} first. The clock starts when you move.` : 'Get everyone home. The clock starts when somebody moves.') : `New: ${l.idea}`);
+  if (n >= (mode === 'solo' ? l.soloPar : l.par) + 2) return say(mode === 'solo' ? l.soloHint : l.hint);
+  if (!game.tapes.length) return say('Time is stopped. Take as long as you like. Drag the room to look around.');
+  if (mode === 'solo') return say(n === 2 ? `Now you’re ${me}. The dots show where your ghost will go.` : `You’re ${me}. Time is stopped, so take as long as you like.`);
+  return say(n === 2 ? 'Those are your ghosts. The dots show where they’ll go.' : 'Time is stopped. Plan the next ten seconds.');
 }
 
 // ---------- what just happened, as sound, picture and words
 function react() {
   for (const e of game.takeEvents()) {
     const room = game.room;
-    if (['jump', 'land', 'fall', 'back', 'break'].includes(e.type)) { sound.play(e.type, e.seat, e.ghost); view.puff(e.type, e.x, e.y, { seat: e.seat }); }
-    if (e.type === 'real' || e.type === 'unreal') { const p = room.pieces[e.piece]; sound.play(e.type, p.owner); if (e.type === 'real') view.puff('real', p.x0 * U, p.y0 * U, { w: p.x1 - p.x0 + 1 }); }
+    if (['land', 'fall', 'back', 'break', 'chalk'].includes(e.type)) { sound.play(e.type, e.seat); if (e.type !== 'fall') view.puff(e.type, e.x, e.y, e.z, e.seat); }
+    if (e.type === 'real' || e.type === 'unreal') { sound.play(e.type, room.pieces[e.piece].owner); if (e.type === 'real') view.shine(e.piece); }
+    if (e.type === 'lift' || e.type === 'swing') sound.play('motor');
+    if (e.type === 'press') sound.play('press');
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
-    if (e.type === 'fall') { const p = room.pieces.find((q) => e.x >= (q.x0 - 0.5) * U && e.x <= (q.x1 + 1.5) * U); if (p && p.owner !== e.seat) say(`That bridge is real only for ${NAME[p.owner]}.`, 3.5); }
-    if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${e.why === 'gate' ? 'the gate was shut' : 'its floor wasn’t there'}.`, 5);
+    if (e.type === 'chalk') say(`That bridge is only there for ${NAME[1 - e.seat]}.`, 3.5);
+    if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${{ gate: 'the gate was shut', wall: 'the lift was in its way', floor: 'its floor wasn’t there' }[e.why]}.`, 5);
     if (e.type === 'go') { say(''); idle = 0; sound.beat = -1; refreshHands(); }
     if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }
     if (e.type === 'freeze') { view.reset(); hands.rest(); refreshHands(); freezeNews(); lit(); }
@@ -132,7 +138,7 @@ function react() {
   }
 }
 // Ghosts that start the next loop on their own bridge light it at once, before anybody moves.
-function lit() { game.loop.real.forEach((r, i) => { if (!r) return; const p = game.room.pieces[i]; sound.play('real', p.owner); view.puff('real', p.x0 * U, p.y0 * U, { w: p.x1 - p.x0 + 1, life: 0.9 }); }); }
+function lit() { game.loop.real.forEach((r, i) => { if (r) { sound.play('real', game.room.pieces[i].owner); view.draw(game, $('field').getBoundingClientRect(), 0, 0); view.shine(i); } }); }
 function playStep() {
   const inputs = mode === 'solo' ? [hands.read(0)] : [hands.read(0), hands.read(1)];
   hands.stepped();
@@ -141,23 +147,23 @@ function playStep() {
   if (game.phase === 'run') {
     if (mode === 'two' && inputs[0].fast !== inputs[1].fast && !game.fast) { if (++alone === 20) say(`${NAME[inputs[0].fast ? 1 : 0]}, hold ▸▸ too to skip ahead.`, 2.5); } else alone = 0;
     sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
-    idle = inputs.some((i) => i.dir || i.jump || i.fast) ? 0 : idle + 1;
+    idle = inputs.some((i) => i.x || i.z || i.fast) ? 0 : idle + 1;
     if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3);
   }
   if (newsLeft > 0 && (newsLeft -= 1 / 60) <= 0) say('');
   if (game.phase === 'won' && ++wonFor === 110) showEnd();
 }
 
-// ---------- the home screen plays Trade by itself, so the rule is there before anybody reads it
-function newDemo() { demo = { game: new Game(LEVELS[0]), wait: 0, bots: null }; }
+// ---------- the home screen plays rooms by itself, so the rule is there before anybody reads it
+let demoAt = 0;
+function newDemo() { const l = LEVELS[demoAt % 3 === 2 ? 4 : demoAt % 3 === 1 ? 2 : 0]; demo = { level: l, game: new Game(l), wait: 0, bots: null }; demoAt++; }
 function demoStep() {
-  const g = demo.game; demo.wait++;
-  let inp = [{ dir: 0 }, { dir: 0 }];
-  if (g.phase === 'freeze') { demo.bots = LEVELS[0].plan[g.number - 1]?.map((p) => follower(p.replace('w10', 'w1'))); if (demo.wait > 50) inp = [{ dir: 0, jump: true }, { dir: 0 }]; }
+  const g = demo.game; demo.wait++; let inp = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
+  if (g.phase === 'freeze') { demo.bots = demo.level.plan[g.number - 1]?.map((p, s) => follower(g.room, s, p)); if (demo.wait > 45) inp = [{ x: 12, z: 0 }, { x: 0, z: 0 }]; if (!demo.bots) return newDemo(); }
+  const idle = () => g.phase === 'run' && g.number < demo.level.par && g.loop.live.every((b) => !b.vx && !b.vz);
   if (g.phase === 'run') inp = g.loop.live.map((b, i) => demo.bots[i](b, g.loop.t));
-  const was = g.phase; g.tick(inp); g.takeEvents(); if (g.phase !== was) demo.wait = 0;
-  if (g.phase === 'run' && g.number === 1 && g.loop.t > 60) { g.tick(inp); g.tick(inp); g.takeEvents(); }
-  if (g.phase === 'won' && demo.wait > 170) newDemo();
+  const was = g.phase; g.tick(inp); for (let i = 0; i < 4 && idle() && g.loop.t > 40; i++) g.tick(g.loop.live.map((b, n) => demo.bots[n](b, g.loop.t))); g.takeEvents(); if (g.phase !== was) demo.wait = 0;
+  if (g.phase === 'won' && demo.wait > 150) newDemo();
 }
 
 // ---------- the clock of the whole thing
@@ -169,8 +175,8 @@ function frame(now) {
     const live = screen === 'play' || screen === 'end', run = live || screen === 'home' || screen === 'rooms' || (screen === 'settings' && from === 'home');
     if (run) { owed = Math.min(owed + dt * T.STEPS_PER_SECOND, 8); while (owed >= 1) { owed--; if (screen === 'play') playStep(); else if (!live && !view.calm) demoStep(); } }
     const g = game || demo.game;
-    if (game) { view.draw(g, $('field').getBoundingClientRect(), owed, dt, { follow: mode === 'solo' }); hud(); }
-    else { const b = $('home').lastElementChild.getBoundingClientRect(), top = screen === 'home' ? b.bottom + 4 : innerHeight * 0.45; view.draw(g, { left: 12, top, width: innerWidth - 24, height: Math.max(90, innerHeight - top - 8) }, owed, dt, { still: true }); }
+    if (game) { view.draw(g, $('field').getBoundingClientRect(), owed, dt, {}); hud(); }
+    else { const b = $('home').lastElementChild.getBoundingClientRect(), side = innerWidth > innerHeight * 1.25, top = screen === 'home' && !side ? b.bottom + 4 : side ? 24 : innerHeight * 0.45, left = side ? innerWidth * 0.5 : 12; view.draw(g, { left, top, width: innerWidth - left - (side ? 40 : 12), height: Math.max(90, innerHeight - top - 16) }, owed, dt, { still: true, names: true }); }
   } catch (e) { broke(e); }
 }
 let secsShown = '';
@@ -183,7 +189,9 @@ function hud() {
 function broke(e) { if (screen === 'oops') return; console.error(e); $('oopsText').textContent = `Your stars are safe. What went wrong: ${e?.message || e}`; show('oops'); }
 
 // ---------- wiring
-$('play2').onclick = () => start(0, 'two'); $('play1').onclick = () => start(0, 'solo');
+const firstOpen = (m) => { const i = LEVELS.findIndex((l) => !store.stars[`${l.id}-${m}`]); return i < 0 ? 0 : i; };
+$('play2').onclick = () => start(firstOpen('two'), 'two'); $('play1').onclick = () => start(firstOpen('solo'), 'solo');
+$('asTwo').onclick = () => { mode = 'two'; openRooms(); }; $('asOne').onclick = () => { mode = 'solo'; openRooms(); };
 $('roomsBtn').onclick = openRooms; $('setBtn').onclick = () => openSettings('home');
 for (const b of document.querySelectorAll('.back')) b.onclick = back;
 $('pauseBtn').onclick = pause; $('resume').onclick = () => show('play'); $('restart').onclick = () => start(index, mode); $('pauseSet').onclick = () => openSettings('paused'); $('quit').onclick = goHome;
@@ -199,7 +207,7 @@ hands.onKey = (e) => {
   if (screen !== 'play') return false;
   hands.setKind('keys');
   if (e.code === 'KeyQ' && !e.repeat) { swapSeat(); return true; }
-  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  if (/^(Arrow|Space|Enter)/.test(e.code)) e.preventDefault();
   return false;
 };
 hands.onPad = (what) => {
@@ -207,8 +215,8 @@ hands.onPad = (what) => {
   if (screen === 'play') { if (hands.kind !== 'keys') hands.setKind('keys'); if (what === 'start') pause(); if (what === 'swap') swapSeat(); return; }
   if (what === 'start' && screen === 'paused') return back();
   const all = [...$(screen).querySelectorAll('button, input')].filter((b) => b.offsetParent !== null), i = all.indexOf(document.activeElement), a = all[i];
-  if (what === 'fast') return back();
-  if (what === 'jump') return (a || all[0])?.click();
+  if (what === 'back') return back();
+  if (what === 'ok') return (a || all[0])?.click();
   if (a?.type === 'range' && (what === 'left' || what === 'right')) { a.value = +a.value + (what === 'left' ? -1 : 1); a.dispatchEvent(new Event('input')); return; }
   all[(i + (what === 'up' || what === 'left' ? -1 : 1) + all.length) % all.length]?.focus();
 };
@@ -220,5 +228,11 @@ addEventListener('error', (e) => { if (e.error) console.error('caught', e.error)
 addEventListener('unhandledrejection', (e) => console.error('caught', e.reason));
 for (const n of ['gesturestart', 'dblclick']) addEventListener(n, (e) => e.preventDefault(), { passive: false });
 
-globalThis.fracturedTime = { get game() { return game; }, get screen() { return screen; }, view, hands, LEVELS }; // for the tests and bug reports
+globalThis.fracturedTime = { get game() { return game; }, get screen() { return screen; }, view, hands, LEVELS, follower }; // for the tests and bug reports
+// Dragging the room while time is stopped turns it a little.
+let drag = null; const canvas = $('view');
+canvas.addEventListener('pointerdown', (e) => { drag = { id: e.pointerId, x: e.clientX, yaw: view.yaw }; });
+addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && (!game || game.phase === 'freeze' || game.phase === 'won')) view.yaw = Math.max(-0.9, Math.min(0.9, drag.yaw - (e.clientX - drag.x) * 0.006)); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; });
+view.onLost = () => pause();
 newDemo(); show('home'); requestAnimationFrame(frame);

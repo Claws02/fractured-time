@@ -1,10 +1,16 @@
 // Writes dist/index.html: the whole game in one readable page, nothing shortened, for hosts that want a single file.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { join, dirname, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..'), done = new Map(), out = [];
-const nameOf = (f) => 'm_' + f.slice(root.length + 5).replace(/\W/g, '_');
+const nameOf = (f) => 'm_' + f.slice(root.length + 1).replace(/\W/g, '_');
 function add(file) {
   if (done.has(file)) return; done.set(file, true);
   let code = readFileSync(file, 'utf8'); const names = [];
+  if (file.includes('/vendor/')) { // the 3D library, as it comes, with only its import and export lines rewritten
+    code = code.replace(/import\s*\{([^}]*)\}\s*from\s*"(\.[^"]+)";?/g, (_, what, from) => { const f = resolve(dirname(file), from); add(f); return `const {${what.replace(/([\w$]+) as ([\w$]+)/g, '$1: $2')}} = ${nameOf(f)};`; });
+    let out2 = ''; code = code.replace(/export\s*\{([^}]*)\}(?:\s*from\s*"(\.[^"]+)")?;?/g, (_, what, from) => { const src = from ? nameOf((add(resolve(dirname(file), from)), resolve(dirname(file), from))) : ''; out2 += what.split(',').map((w) => { const [a, b] = w.trim().split(' as '); return a ? `${b || a}: ${src ? `${src}.${a}` : a}` : ''; }).filter(Boolean).join(', ') + ', '; return ''; });
+    out.push(`// ===== ${file.slice(root.length + 1)}\nconst ${nameOf(file)} = (() => {\n${code}\nreturn { ${out2} };\n})();\n`); return;
+  }
+  code = code.replace(/^import \* as (\w+) from '([^']+)';\n/gm, (_, name, from) => { const f = resolve(dirname(file), from); add(f); return `const ${name} = ${nameOf(f)};\n`; });
   code = code.replace(/^import \{([^}]+)\} from '([^']+)';\n/gm, (_, what, from) => { const f = resolve(dirname(file), from); add(f); return `const {${what.replace(/ as /g, ': ')}} = ${nameOf(f)};\n`; });
   code = code.replace(/^export (const|function|class) (.+)$/gm, (line, kind, rest) => {
     if (kind === 'const' && !/^\w+ = [^,]*$|^\w+ = .*[({]/.test(rest) || /^\w+ = [^,(]+, \w+ = /.test(rest)) for (const m of rest.matchAll(/(\w+) = /g)) names.push(m[1]); else names.push(rest.match(/^\w+/)[0]);

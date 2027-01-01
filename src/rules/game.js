@@ -4,7 +4,7 @@ import { T } from './tuning.js';
 import { buildRoom } from './room.js';
 import { Loop } from './loop.js';
 
-const still = Object.freeze({ dir: 0, jump: false, fast: false });
+const still = Object.freeze({ x: 0, z: 0, fast: false });
 
 export class Game {
   // mode: 'two' (both seats alive in every loop) or 'solo' (one person, one seat a loop)
@@ -51,13 +51,13 @@ export class Game {
     return true;
   }
 
-  // inputs[seat] = { dir, jump, fast }. Alone, the one person's input is used for whoever they are.
+  // inputs[seat] = { x, z, fast }. Alone, the one person's input is used for whoever they are.
   tick(inputs) {
     const at = (s) => (this.mode === 'solo' ? inputs[0] : inputs[s]) || still;
     if (this.phase === 'freeze') {
       let go = false;
       for (const s of this.seats) {
-        const i = at(s), moving = !!(i.dir || i.jump);
+        const i = at(s), moving = !!(i.x || i.z);
         if (!moving) this.armed[s] = true; else if (this.armed[s]) go = true;
         if (!i.fast) { this.redoReady[s] = true; this.redo[s] = 0; }
         else if (this.redoReady[s] && (this.mode === 'solo' ? this.tapes.length : this.ghostsOf(s).length)) {

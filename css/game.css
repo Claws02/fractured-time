@@ -1,4 +1,4 @@
-:root{--bg:#141a2b;--panel:#1b2338;--line:#4a547a;--ink:#eef1fb;--quiet:#aab4d6;--sun:#ffb52e;--moon:#6f9bff;--green:#57e39a;
+:root{--bg:#141a2b;--panel:#1b2338;--line:#6a6fa0;--ink:#eef1fb;--quiet:#c3cbe6;--sun:#ffb52e;--moon:#6f9bff;--green:#57e39a;
   --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -47,7 +47,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 #where{line-height:1.2}#where b{display:block;font-size:17px}#where span{font-size:16px;color:var(--quiet)}
 #clock{text-align:center}
 #secs{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-#bar{height:8px;margin-top:4px;border-radius:4px;background:#39426a;overflow:hidden}
+#bar{height:8px;margin-top:4px;border-radius:4px;background:#2a2850;overflow:hidden}
 #bar i{display:block;height:100%;background:var(--ink);transform-origin:left}
 #pauseBtn{justify-self:end;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;gap:5px}
 #pauseBtn i{width:5px;height:18px;border-radius:2px;background:var(--ink)}
@@ -63,45 +63,57 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 .slots{display:flex;gap:5px}
 .slots span{width:26px;height:26px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:16px;font-weight:700;line-height:1;color:var(--ink)}
 .slots .on{border:2px solid var(--c)}
-.redo{position:relative;overflow:hidden;min-height:44px;padding:4px 14px;font-size:16px}
+.redo{white-space:nowrap;position:relative;overflow:hidden;min-height:44px;padding:4px 14px;font-size:16px}
 .redo i{position:absolute;inset:0;background:var(--c);opacity:.45;transform-origin:left;transform:scaleX(0)}
 .redo b{position:relative;font-weight:600}
 .keys{font-size:16px;color:var(--quiet);width:100%}
 .hand.s1:not(.only) .keys{text-align:right}
-.touch .hand:not(.x) .ff svg{width:34px;height:34px}.touch:not(.running) .ff{opacity:.35}
 .running .redo,.running .swap{visibility:hidden}
-.swap{min-height:44px;padding:4px 14px;font-size:16px;display:flex;align-items:center;gap:6px}
-.pad{display:none;align-items:flex-end;justify-content:space-between;gap:10px}
+.swap{white-space:nowrap;min-height:44px;padding:4px 14px;font-size:16px;display:flex;align-items:center;gap:6px}
+/* the icon keeps its size */
+.swap svg{flex:none;width:22px;height:22px}
+.pad{display:none;align-items:flex-end;justify-content:space-between;gap:12px}
 .touch .pad{display:flex}.touch .keys{display:none}
-.stick{position:relative;flex:1;max-width:230px;height:112px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);border-radius:18px;background:rgb(20 26 43/.72);touch-action:none}
-.stick::before,.stick::after{content:"";position:absolute;top:50%;width:14px;height:14px;border:solid var(--quiet);border-width:3px 0 0 3px;margin-top:-7px}
-.stick::before{left:16px;transform:rotate(-45deg)}.stick::after{right:16px;transform:rotate(135deg)}
-.stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--c);opacity:.85}
-.btns{display:flex;gap:10px;align-items:flex-end}
-#play .btns button{width:72px;height:72px;min-height:0;padding:0;border-radius:50%;border-color:var(--c);background:rgb(20 26 43/.8);font-size:16px;touch-action:none}
-#play .btns .jump{background:var(--c);color:var(--bg)}
-#play .btns .down{transform:scale(.93);filter:brightness(1.25)}
-.hand.s1:not(.only) .pad{flex-direction:row}
-@media (max-width:700px),(max-height:430px){
-  #top{min-height:44px}#news{font-size:16px;min-height:26px;padding:0 4px}
-  .touch .stick{height:96px}
-  .card{gap:6px}
-}
-/* One person on a phone held sideways: stick at one edge, buttons at the other, ghosts between them, so the room gets the height. */
+.stick{position:relative;flex:1;max-width:250px;height:136px;border:2px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:20px;background:rgb(20 26 43/.5);touch-action:none}
+.stick b,.stick i{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none}
+.stick b{width:104px;height:104px;margin:-52px;border:2px dashed var(--quiet);opacity:.55}
+.stick i{width:54px;height:54px;margin:-27px;background:var(--c);opacity:.9}
+.stick.held b{opacity:.9}
+#play .ff{flex:none;width:76px;height:76px;min-height:0;padding:0;border-radius:50%;border-color:var(--c);background:rgb(20 26 43/.8);display:grid;place-items:center;touch-action:none}
+#play .ff svg{width:36px;height:36px}
+#play .ff.down{background:var(--c);color:var(--bg)}
+.touch:not(.running) .ff{opacity:.35}
+#roomList{max-width:760px}
+#roomList button{flex:1 1 300px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:8px 14px}
+#roomList b{font-size:17px}
+.marks{display:flex;gap:12px}.marks small{display:flex;align-items:center;gap:2px;font-size:0}.marks svg{width:20px;height:20px}
+#rooms>.row{width:min(340px,100%)}
+@media (max-width:700px),(max-height:430px){#top{min-height:44px}#news{font-size:16px;min-height:26px;padding:0 4px}.card{gap:6px}}
 .hand.only{max-width:none}
+/* A phone or tablet held sideways: thumbs at the edges, the room between them and the full height of the screen. */
 @media (orientation:landscape){
-  .touch .hand.only{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px}
-  .touch .only .pad{display:contents}
-  .touch .only .stick{order:1;flex:none;width:220px}
-  .touch .only .card{order:2;flex:1;justify-content:center}
-  .touch .only .btns{order:3}
+  .touch.pads{position:absolute;left:calc(10px + var(--l));right:calc(10px + var(--r));bottom:calc(6px + var(--b))}
+  .touch .hand{max-width:none;flex:none;width:200px}
+  .touch .hand .pad{flex-direction:column;align-items:flex-start;gap:8px}
+  .touch .hand.s1:not(.only) .pad{align-items:flex-end}
+  .touch .stick{flex:none;width:190px;height:128px}
+  .touch .hand:not(.only) .ff{order:-1;width:64px;height:64px}
+  .touch .hand.only{width:100%;display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:12px}
+  #play.thumbs #field{margin:0 210px}#play.thumbs.alone #field{margin:0 96px 0 206px}
+  #play.thumbs #news{margin:0 205px}#play.thumbs.alone #news{margin:0 96px 48px 206px;padding:0}
+  .touch .only .card{flex-wrap:nowrap}.touch .only .who{font-size:0;gap:0}.touch .only .slots span{width:24px;height:24px}
+  .touch .only .pad{display:contents}.touch .only .stick{order:1}.touch .only .card{order:2;justify-content:center;flex:1}.touch .only .ff{order:3}
 }
-/* Two people on one narrow screen: the buttons stack over the stick. */
-@media (max-width:620px){
-  .touch .hand:not(.only) .pad{flex-direction:column;align-items:stretch;gap:8px}
-  .touch .hand:not(.only) .stick{max-width:none;width:100%;flex:none}
-  .touch .hand:not(.only) .btns{justify-content:space-around;gap:8px}
-  #play .hand:not(.only) .btns button{width:66px;height:66px}
+@media (orientation:portrait) and (max-width:620px){
   #news{min-height:44px}
+  #top{grid-template-columns:1fr minmax(96px,28%) 1fr;gap:8px}#where b{font-size:16px;white-space:nowrap}
+  .touch .hand:not(.only) .pad{flex-direction:column;align-items:center;gap:8px}
+  .touch .hand:not(.only) .stick{max-width:none;width:100%;flex:none;height:124px}
+  #play .hand:not(.only) .ff{order:-1;width:60px;height:60px;align-self:center}
+}
+/* Wide screens: words on the left, the room playing by itself on the right. */
+@media (min-aspect-ratio:5/4){
+  #home{align-items:flex-start;text-align:left;justify-content:center;padding-top:16px;padding-left:calc(5vw + var(--l));padding-right:50vw}
+  #home h1{font-size:clamp(36px,6.1vw,92px)}#home .row{justify-content:flex-start;flex-wrap:nowrap}#home .small{margin-left:-16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

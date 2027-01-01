@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fractured Time prototype</title>
-<meta name="claude:search" content="A playable prototype of a co-op puzzle platformer with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at night, and the ghosts of their earlier runs make those pieces real for everyone. Two short rooms, for two people on one screen or one person alone, with keyboard, controllers or touch.">
+<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. Eight small rooms that bring in one idea at a time, for two people on one screen or one person alone, with keyboard, controllers or touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#141a2b">
@@ -38,6 +38,7 @@
 
 <section id="rooms" class="screen panel" hidden>
   <h2>Rooms</h2>
+  <div class="row"><button id="asTwo" type="button">Two players</button><button id="asOne" type="button">Just me</button></div>
   <div id="roomList"></div>
   <button class="back" type="button">Back</button>
 </section>

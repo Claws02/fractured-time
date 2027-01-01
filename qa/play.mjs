@@ -1,55 +1,56 @@
-// Plays the built page like people do: real key presses and real touches, both rooms, two players and alone. Saves pictures of every screen.
-//   TOOLS=/path/with/node_modules node qa/play.mjs [keys|solo|touch|screens]
+// Plays the built page like people do: real key presses and real touches, every room, two players and alone. Saves pictures of every screen.
+//   TOOLS=/path/with/node_modules node qa/play.mjs [keys|solo|side|up|pads|frame|screens] [room ids]
 import { open, page, shots } from './lib.mjs';
 const want = process.argv.slice(2), run = (n) => !want.length || want.includes(n);
 const b = await open(), url = `${b.url}dist/index.html`; let bad = 0;
 const check = (ok, text) => { console.log(`${ok ? 'ok ' : 'BAD'} ${text}`); if (!ok) bad++; };
-const state = (p) => p.evaluate(() => { const { game: g, screen } = globalThis.fracturedTime; return g ? { screen, phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, seats: g.seats, live: g.loop.live.map((q) => ({ x: q.x / 960, vx: q.vx, ground: q.ground })), result: g.result, room: g.level.id, real: g.loop.real, open: g.loop.open } : { screen }; });
-// plan words as in levels.js
-function brain(text) { const todo = text.split(' ').map((w) => [w[0], +w.slice(1)]); return (q, t) => { while (todo.length) { const [k, v] = todo[0]; if (k === 'w') { if (t >= v * 60) { todo.shift(); continue; } return 0; } const d = v + 0.5 - q.x; if (Math.abs(d) < 0.32) { todo.shift(); continue; } return Math.sign(d); } return 0; }; }
+const state = (p) => p.evaluate(() => { const { game: g, screen } = globalThis.fracturedTime; return g ? { screen, phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, seats: g.seats, live: g.loop.live.map((q) => ({ x: q.x / 960, z: q.z / 960, vx: q.vx, vz: q.vz })), result: g.result, room: g.level.id } : { screen }; });
+// The written plans say where to walk; the walking itself is done with real keys and real touches.
+const look = (p) => p.evaluate(() => { const { game: g } = fracturedTime, m = globalThis.minds; return { phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, room: g.level.id, want: g.phase === 'run' ? g.loop.live.map((b, i) => { const w = m[i](b, g.loop.t); return [w.x, w.z]; }) : [], result: g.result }; });
 async function playPlan(p, plan, solo, hand, pictures = '') {
+  let s;
   for (let k = 0; k < plan.length; k++) {
     await p.waitForFunction(() => globalThis.fracturedTime.game.phase === 'freeze');
-    await p.waitForTimeout(60); let s = await state(p);
+    await p.waitForTimeout(80); s = await state(p);
     if (solo && s.seat !== plan[k][0]) { await hand.swap(); s = await state(p); check(s.seat === plan[k][0], 'changed who you are'); }
-    const brains = solo ? [brain(plan[k][1])] : plan[k].map(brain); let shot = 0; await hand.nudge();
+    await p.evaluate((words) => { const { game: g, follower } = fracturedTime; globalThis.minds = words.map((w, i) => follower(g.room, g.seats[i], w)); }, solo ? [plan[k][1]] : plan[k]);
+    let shot = 0; await hand.nudge();
     for (;;) {
-      s = await state(p); if (s.phase === 'freeze' && s.t === 0 && s.n === k + 1) { await p.waitForTimeout(10); continue; }
+      s = await look(p); if (s.phase === 'freeze' && s.t === 0 && s.n === k + 1) { await p.waitForTimeout(10); continue; }
       if (s.phase !== 'run') break;
-      for (let i = 0; i < s.live.length; i++) await hand.walk(i, brains[i](s.live[i], s.t));
-      if (pictures && shot < 2 && s.t > (shot ? 150 : 50)) { shot++; await p.screenshot({ path: `${shots}/${pictures}-${s.room}-loop${k + 1}-${shot}.png` }); }
+      for (let i = 0; i < s.want.length; i++) await hand.walk(i, ...s.want[i]);
+      if (pictures && shot < 1 && s.t > 200) { shot++; await p.screenshot({ path: `${shots}/${pictures}-${s.room}-loop${k + 1}.png` }); }
     }
-    for (let i = 0; i < s.live.length; i++) await hand.walk(i, 0);
-    if (pictures && s.phase === 'rewind') await p.screenshot({ path: `${shots}/${pictures}-${s.room}-rewind${k + 1}.png` });
+    for (let i = 0; i < (solo ? 1 : 2); i++) await hand.walk(i, 0, 0);
   }
-  const s = await state(p); return s;
+  return s;
 }
 function keyboard(p, solo) {
-  const keys = solo ? [['ArrowLeft', 'ArrowRight']] : [['KeyA', 'KeyD'], ['ArrowLeft', 'ArrowRight']], now = [0, 0];
-  return { async walk(i, d) { if (now[i] === d) return; if (now[i]) await p.keyboard.up(keys[i][now[i] < 0 ? 0 : 1]); if (d) await p.keyboard.down(keys[i][d < 0 ? 0 : 1]); now[i] = d; }, async nudge() { await p.keyboard.press(solo ? 'Space' : 'KeyW'); }, async swap() { await p.keyboard.press('KeyQ'); } };
+  const keys = solo ? [['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']] : [['KeyA', 'KeyD', 'KeyW', 'KeyS'], ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']], now = [[0, 0], [0, 0]];
+  const dir = (v, o) => (Math.abs(v) < 25 || Math.abs(v) < Math.abs(o) * 0.4 ? 0 : Math.sign(v));
+  return { async walk(i, x, z) { const to = [dir(x, z), dir(z, x)]; for (const a of [0, 1]) if (now[i][a] !== to[a]) { const was = now[i][a]; now[i][a] = to[a]; if (was) await p.keyboard.up(keys[i][a * 2 + (was > 0 ? 1 : 0)]); if (to[a]) await p.keyboard.down(keys[i][a * 2 + (to[a] > 0 ? 1 : 0)]); } }, async nudge() { await p.keyboard.press(solo ? 'ArrowUp' : 'KeyW'); }, async swap() { await p.keyboard.press('KeyQ'); } };
 }
 async function touches(p) {
-  const c = await p.context().newCDPSession(p), box = await p.locator('.stick').boundingBox(), y = box.y + box.height / 2, mid = box.x + box.width / 2; let now = 0;
+  const c = await p.context().newCDPSession(p), box = await p.locator('.stick').boundingBox(), y = box.y + box.height / 2, mid = box.x + box.width / 2; let now = '0,0', held = false;
   const send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-  return { async walk(_, d) { if (now === d) return; if (!now) await send('touchStart', [{ x: mid, y, id: 1 }]); if (d) await send('touchMove', [{ x: mid + d * 40, y, id: 1 }]); else await send('touchEnd', []); now = d; }, async nudge() { await p.locator('.jump').tap(); }, async swap() { await p.locator('.swap').tap(); } };
+  const walk = async (_, x, z) => { if (now === `${x},${z}`) return; now = `${x},${z}`; if (!x && !z) { held = false; return send('touchEnd', []); } if (!held) { held = true; await send('touchStart', [{ x: mid, y, id: 1 }]); } const r = Math.hypot(x, z); await send('touchMove', [{ x: mid + x / r * (4 + r * 0.34), y: y + z / r * (4 + r * 0.34), id: 1 }]); };
+  return { walk, async nudge() { await walk(0, 0, -50); }, async swap() { await p.locator('.swap').tap(); } };
 }
 const LEVELS = (await import('../src/rules/levels.js')).LEVELS;
+const only = want.filter((w) => LEVELS.some((l) => l.id === w)), rooms = only.length ? LEVELS.filter((l) => only.includes(l.id)) : LEVELS;
+const goTo = async (p, l, solo, press) => { await p[press]('#roomsBtn'); await p[press](solo ? '#asOne' : '#asTwo'); await p[press](`#roomList button:nth-child(${LEVELS.indexOf(l) + 1})`); };
 const won = (s, l, solo) => s.phase === 'won' && s.result.used === (solo ? l.soloPar : l.par);
 
+const end = async (p, press) => { await p.waitForSelector('#end:not([hidden])', { timeout: 20000 }); };
 if (run('keys')) {
-  const p = await page(b.browser, url, 1280, 720); await p.click('#play2');
-  for (const l of LEVELS) { const s = await playPlan(p, l.plan, false, keyboard(p, false), 'keys'); check(won(s, l), `two people on one keyboard finish ${l.name} in ${s.result?.used} loops`); await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/keys-${l.id}-won.png` }); await p.waitForSelector('#end:not([hidden])'); await p.screenshot({ path: `${shots}/keys-${l.id}-end.png` }); await p.click('#next'); }
-  check((await state(p)).screen === 'home', 'the last room leads home'); check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
-}
-if (run('solo')) {
-  const p = await page(b.browser, url, 1280, 720); await p.click('#play1');
-  for (const l of LEVELS) { const s = await playPlan(p, l.soloPlan, true, keyboard(p, true)); check(won(s, l, true), `one person on a keyboard finishes ${l.name} in ${s.result?.used} loops`); await p.waitForSelector('#end:not([hidden])'); await p.click('#next'); }
+  const p = await page(b.browser, url, 1280, 720);
+  for (const l of rooms) { await goTo(p, l, false, 'click'); const s = await playPlan(p, l.plan, false, keyboard(p, false), 'keys'); check(won(s, l), `two people on one keyboard finish ${l.name} in ${s.result?.used} loops`); if (s.phase !== 'won') { await p.screenshot({ path: `${shots}/keys-${l.id}-failed.png` }); await p.click('#pauseBtn'); await p.click('#quit'); continue; } await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/keys-${l.id}-won.png` }); await end(p); await p.screenshot({ path: `${shots}/keys-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); check((await state(p)).screen === 'home', 'and back home'); }
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
 }
-if (run('touch')) for (const [name, w, h] of [['side', 852, 393], ['up', 393, 852]]) {
-  if (want.length && !want.includes(name) && (want.includes('side') || want.includes('up'))) continue;
-  const p = await page(b.browser, url, w, h, true); await p.tap('#play1');
-  for (const l of LEVELS) { const s = await playPlan(p, l.soloPlan, true, await touches(p), `touch-${name}`); check(won(s, l, true), `one person with thumbs, phone ${name}, finishes ${l.name} in ${s.result?.used} loops`); await p.waitForSelector('#end:not([hidden])'); await p.screenshot({ path: `${shots}/touch-${name}-${l.id}-end.png` }); await p.tap('#next'); }
+if (run('solo') || run('touch')) for (const [name, w, h] of [['keyboard', 1280, 720], ['side', 852, 393], ['up', 393, 852]]) {
+  if (want.length && !want.includes(name === 'keyboard' ? 'solo' : name)) continue;
+  const touch = name !== 'keyboard', press = touch ? 'tap' : 'click', p = await page(b.browser, url, w, h, touch);
+  for (const l of rooms) { await goTo(p, l, true, press); const s = await playPlan(p, l.soloPlan, true, touch ? await touches(p) : keyboard(p, true), touch ? `touch-${name}` : ''); check(won(s, l, true), `one person, ${touch ? `thumbs, phone ${name}` : 'keyboard'}, finishes ${l.name} in ${s.result?.used} loops`); if (s.phase !== 'won') { await p[press]('#pauseBtn'); await p[press]('#quit'); continue; } await end(p); await p.screenshot({ path: `${shots}/solo-${name}-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); }
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
 }
 // Two pretend controllers, seen by the page exactly as the browser reports real ones.
@@ -65,13 +66,13 @@ if (run('pads')) {
 if (run('screens')) {
   const p = await page(b.browser, url, 1280, 720), pic = (n) => p.screenshot({ path: `${shots}/screen-${n}.png` }), phase = (f) => p.waitForFunction((q) => fracturedTime.game.phase === q, f);
   // everybody holds fast forward: the loop runs fast, and the ghost that was just made is not dropped by the same press
-  const quick = async () => { await p.keyboard.down('KeyS'); await p.keyboard.down('ArrowDown'); const a = Date.now(); await p.waitForFunction(() => fracturedTime.game.phase !== 'freeze'); await phase('freeze'); const ms = Date.now() - a; await p.waitForTimeout(1000); await p.keyboard.up('KeyS'); await p.keyboard.up('ArrowDown'); return ms; };
+  const quick = async () => { await p.keyboard.down('KeyE'); await p.keyboard.down('Enter'); const a = Date.now(); await p.waitForFunction(() => fracturedTime.game.phase !== 'freeze'); await phase('freeze'); const ms = Date.now() - a; await p.waitForTimeout(1000); await p.keyboard.up('KeyE'); await p.keyboard.up('Enter'); return ms; };
   await p.click('#play2'); await p.keyboard.press('KeyA');
   const ms = await quick(); check(ms < 5500, `holding fast forward together skips ahead (${ms} ms)`); check((await p.evaluate(() => fracturedTime.game.tapes.length)) === 2, 'and both ghosts are kept');
   await pic('freeze2');
   for (let k = 0; k < 3; k++) { await p.keyboard.press('KeyA'); await quick(); }
   await pic('full'); check((await p.textContent('#news')).includes('both have 3 ghosts'), 'says when three ghosts is the most');
-  await p.keyboard.down('KeyS'); await p.waitForTimeout(400); await pic('redo'); await p.waitForTimeout(600); await p.keyboard.up('KeyS'); check((await p.evaluate(() => fracturedTime.game.ghostsOf(0).length)) === 2, 'holding fast forward drops one ghost');
+  await p.keyboard.down('KeyE'); await p.waitForTimeout(400); await pic('redo'); await p.waitForTimeout(600); await p.keyboard.up('KeyE'); check((await p.evaluate(() => fracturedTime.game.ghostsOf(0).length)) === 2, 'holding fast forward drops one ghost');
   await p.click('.s1 .redo'); check((await p.evaluate(() => fracturedTime.game.ghostsOf(1).length)) === 2, 'the button drops one too'); await pic('hint');
   // pause keeps the very same moment
   await p.keyboard.press('KeyD'); await p.waitForTimeout(400); await p.keyboard.press('Escape'); const t1 = (await state(p)).t; await pic('paused'); await p.waitForTimeout(500); check((await state(p)).t === t1, 'pause stops the clock');
@@ -79,7 +80,7 @@ if (run('screens')) {
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); check((await state(p)).screen === 'paused', 'leaving the page pauses'); await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
   await p.click('#restart'); check((await state(p)).n === 1, 'restart gives the first loop again'); await p.keyboard.press('Escape'); await p.click('#quit'); await p.click('#roomsBtn'); await pic('rooms');
   // a ghost that breaks: Hold the Door, Moon's ghost without Sun's
-  await p.click('#roomList button:nth-child(3)'); await playPlan(p, LEVELS[1].plan.slice(0, 1), false, keyboard(p, false)); await phase('freeze'); await p.click('.s0 .redo'); await p.keyboard.press('KeyW'); await p.waitForFunction(() => fracturedTime.game.loop.ghosts.some((g) => !g.alive)); await p.waitForTimeout(150); await pic('broken'); check((await p.textContent('#news')).includes('the gate was shut'), 'says why a ghost broke');
+  await p.click('#asTwo'); await p.click('#roomList button:nth-child(3)'); await playPlan(p, LEVELS[2].plan.slice(0, 1), false, keyboard(p, false)); await phase('freeze'); await p.click('.s0 .redo'); await p.keyboard.press('KeyW'); await p.waitForFunction(() => fracturedTime.game.loop.ghosts.some((g) => !g.alive)); await p.waitForTimeout(150); await pic('broken'); check((await p.textContent('#news')).includes('the gate was shut'), 'says why a ghost broke');
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
   // two people on one touch screen at the same time
   const q = await page(b.browser, url, 1180, 820, true); await q.tap('#play2'); const c = await q.context().newCDPSession(q), at = async (sel) => { const r = await q.locator(sel).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, A = await at('.s0 .stick'), B = await at('.s1 .stick');

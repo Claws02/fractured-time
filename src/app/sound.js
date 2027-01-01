@@ -30,7 +30,9 @@ export class Sound {
     const c = this.ctx; if (!c || c.state !== 'running' || !this.s.sfx) return;
     if (c.currentTime - (this.last[name] ?? -1) < 0.07) return; this.last[name] = c.currentTime;
     const v = soft ? 0.35 : 1, p = seat ? 1.335 : 1;
-    if (name === 'jump') this.tone(330 * p, 0, 0.14, 0.14 * v, 'triangle', this.fx, 520 * p);
+    if (name === 'press') { this.tone(220, 0, 0.08, 0.16, 'triangle'); this.tone(440, 0.04, 0.12, 0.12, 'triangle'); }
+    else if (name === 'motor') { this.tone(98, 0, 0.7, 0.1, 'triangle', this.fx, 147); this.hiss(0, 0.6, 0.06, 200, 500); }
+    else if (name === 'chalk') this.tone(660 * p, 0, 0.12, 0.1, 'square', this.fx, 440 * p);
     else if (name === 'land') this.tone(120, 0, 0.09, 0.2 * v, 'sine', this.fx, 70);
     else if (name === 'fall') this.tone(420 * p, 0, 0.45, 0.14, 'sine', this.fx, 90);
     else if (name === 'back') this.tone(262 * p, 0, 0.16, 0.14, 'triangle', this.fx, 392 * p);

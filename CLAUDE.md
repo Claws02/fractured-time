@@ -18,6 +18,8 @@ Plain JavaScript modules, no dependencies, no build step to play. `dist/index.ht
 3. `node qa/play.mjs keys`, `solo`, `touch side`, `touch up`, `pads`, `frame`, `screens`, and look at `qa/shots/`. Needs `playwright-core` and a Chromium outside this repo: `TOOLS=/folder/with/node_modules`. Run the parts side by side, each takes 20 to 60 seconds.
 4. Update `docs/STATUS.md` and `docs/LOG.md`
 
+The private page Caleb plays on is this `dist/index.html`. Update that same page after a change, never make a second one.
+
 ## Rules that must not bend
 - `src/rules/` never touches the page, the time of day or random numbers. The checker and the tests run the very same files as the game.
 - Ghosts replay places and events, never buttons. The buttons are kept only for tests.

@@ -1,0 +1,22 @@
+// Writes dist/index.html: the whole game in one readable page, nothing shortened, for hosts that want a single file.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { join, dirname, resolve } from 'node:path';
+const root = resolve(import.meta.dirname, '..'), done = new Map(), out = [];
+const nameOf = (f) => 'm_' + f.slice(root.length + 5).replace(/\W/g, '_');
+function add(file) {
+  if (done.has(file)) return; done.set(file, true);
+  let code = readFileSync(file, 'utf8'); const names = [];
+  code = code.replace(/^import \{([^}]+)\} from '([^']+)';\n/gm, (_, what, from) => { const f = resolve(dirname(file), from); add(f); return `const {${what.replace(/ as /g, ': ')}} = ${nameOf(f)};\n`; });
+  code = code.replace(/^export (const|function|class) (.+)$/gm, (line, kind, rest) => {
+    if (kind === 'const' && !/^\w+ = [^,]*$|^\w+ = .*[({]/.test(rest) || /^\w+ = [^,(]+, \w+ = /.test(rest)) for (const m of rest.matchAll(/(\w+) = /g)) names.push(m[1]); else names.push(rest.match(/^\w+/)[0]);
+    return `${kind} ${rest}`;
+  });
+  if (/^(import|export) /m.test(code)) throw new Error(`left over import or export in ${file}`);
+  out.push(`// ===== ${file.slice(root.length + 1)}\nconst ${nameOf(file)} = (() => {\n${code}return { ${names.join(', ')} };\n})();\n`);
+}
+add(join(root, 'src/app/main.js'));
+let html = readFileSync(join(root, 'index.html'), 'utf8');
+const put = (from, to) => { if (!html.includes(from)) throw new Error(`missing ${from}`); html = html.replace(from, () => to); };
+html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, ''); // the host of a single file sets its own
+put('<link rel="stylesheet" href="css/game.css">', `<style>\n${readFileSync(join(root, 'css/game.css'), 'utf8')}</style>`);
+put('<script type="module" src="src/app/main.js"></script>', `<script type="module">\n${out.join('\n')}</script>`);
+mkdirSync(join(root, 'dist'), { recursive: true }); writeFileSync(join(root, 'dist/index.html'), html); console.log(`dist/index.html, ${(html.length / 1024).toFixed(0)} KB`);

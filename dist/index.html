@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fractured Time prototype</title>
+<meta name="claude:search" content="A playable prototype of a co-op puzzle platformer with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at night, and the ghosts of their earlier runs make those pieces real for everyone. Two short rooms, for two people on one screen or one person alone, with keyboard, controllers or touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a2b">
+<style>
+:root{--bg:#141a2b;--panel:#1b2338;--line:#4a547a;--ink:#eef1fb;--quiet:#aab4d6;--sun:#ffb52e;--moon:#6f9bff;--green:#57e39a;
+  --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);
+  font:17px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;color-scheme:dark}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 20px;border:2px solid var(--line);border-radius:14px;background:var(--panel);font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+
+/* Screens */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;overflow-y:auto;touch-action:pan-y;
+  padding:calc(16px + var(--t)) calc(20px + var(--r)) calc(16px + var(--b)) calc(20px + var(--l))}
+.screen>*{flex:none;margin:0}
+.panel{background:rgb(13 17 32/.9)}
+.panel>button,.panel>.row{width:min(340px,100%)}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.panel .row button{flex:1}
+h2{font-size:30px;line-height:1.15;font-weight:700}
+#home{justify-content:flex-start;padding-top:calc(5vh + var(--t));gap:min(16px,2.4vh)}
+#home h1{position:relative;font-size:clamp(38px,min(9.5vw,15vh),92px);line-height:1;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+#home h1 span{display:block}
+#home h1 span:first-child{clip-path:polygon(0 0,100% 0,100% 34%,0 68%)}
+#home h1 span:last-child{position:absolute;inset:0;transform:translate(.09em,.07em);clip-path:polygon(0 68%,100% 34%,100% 120%,0 120%);color:transparent;-webkit-text-stroke:1.5px var(--ink)}
+.lead{max-width:34em;text-wrap:balance;font-size:18px;color:var(--ink)}
+#home .row button{min-width:150px}
+#home .small button{min-width:120px;min-height:44px;padding:6px 16px;background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
+#settings label{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(360px,100%);min-height:48px}
+#settings input[type=range]{width:200px;height:44px;accent-color:var(--ink)}
+#settings .check{justify-content:flex-start}
+#settings input[type=checkbox]{width:28px;height:28px;accent-color:var(--ink)}
+#keys{width:min(420px,100%);text-align:left;font-size:16px;color:var(--quiet)}
+#keys p{margin:4px 0}#keys b{color:var(--ink)}
+#roomList{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#roomList button{min-width:210px;text-align:left;line-height:1.35}
+#roomList small{display:block;font-size:16px;font-weight:500;color:var(--quiet)}
+#stars{display:flex;gap:10px;height:60px}#stars svg{width:60px;height:60px}
+#score{font-size:18px;max-width:28em}
+
+/* Playing */
+#play{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(6px + var(--t)) calc(10px + var(--r)) calc(6px + var(--b)) calc(10px + var(--l));pointer-events:none}
+#play button,#play .stick{pointer-events:auto}
+#top{display:grid;grid-template-columns:1fr minmax(120px,38%) 1fr;align-items:center;gap:12px;min-height:48px}
+#where{line-height:1.2}#where b{display:block;font-size:17px}#where span{font-size:16px;color:var(--quiet)}
+#clock{text-align:center}
+#secs{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#bar{height:8px;margin-top:4px;border-radius:4px;background:#39426a;overflow:hidden}
+#bar i{display:block;height:100%;background:var(--ink);transform-origin:left}
+#pauseBtn{justify-self:end;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;gap:5px}
+#pauseBtn i{width:5px;height:18px;border-radius:2px;background:var(--ink)}
+#field{flex:1;min-height:60px}
+#news{margin:0;min-height:30px;padding:3px 8px;text-align:center;font-size:18px;line-height:1.3;font-weight:600}
+#hands{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.hand{flex:1;max-width:460px;display:flex;flex-direction:column;gap:6px;--c:var(--sun)}
+.hand.s1{--c:var(--moon)}
+.card{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
+.hand.s1:not(.only) .card{justify-content:flex-end}
+.who{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--c)}
+.who svg{width:22px;height:22px}
+.slots{display:flex;gap:5px}
+.slots span{width:26px;height:26px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:16px;font-weight:700;line-height:1;color:var(--ink)}
+.slots .on{border:2px solid var(--c)}
+.redo{position:relative;overflow:hidden;min-height:44px;padding:4px 14px;font-size:16px}
+.redo i{position:absolute;inset:0;background:var(--c);opacity:.45;transform-origin:left;transform:scaleX(0)}
+.redo b{position:relative;font-weight:600}
+.keys{font-size:16px;color:var(--quiet);width:100%}
+.hand.s1:not(.only) .keys{text-align:right}
+.running .redo,.running .swap{visibility:hidden}
+.swap{min-height:44px;padding:4px 14px;font-size:16px;display:flex;align-items:center;gap:6px}
+.pad{display:none;align-items:flex-end;justify-content:space-between;gap:10px}
+.touch .pad{display:flex}.touch .keys{display:none}
+.stick{position:relative;flex:1;max-width:230px;height:112px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);border-radius:18px;background:rgb(20 26 43/.72);touch-action:none}
+.stick::before,.stick::after{content:"";position:absolute;top:50%;width:14px;height:14px;border:solid var(--quiet);border-width:3px 0 0 3px;margin-top:-7px}
+.stick::before{left:16px;transform:rotate(-45deg)}.stick::after{right:16px;transform:rotate(135deg)}
+.stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--c);opacity:.85}
+.btns{display:flex;gap:10px;align-items:flex-end}
+#play .btns button{width:72px;height:72px;min-height:0;padding:0;border-radius:50%;border-color:var(--c);background:rgb(20 26 43/.8);font-size:16px;touch-action:none}
+#play .btns .jump{background:var(--c);color:var(--bg)}
+#play .btns .down{transform:scale(.93);filter:brightness(1.25)}
+.hand.s1:not(.only) .pad{flex-direction:row}
+@media (max-width:700px),(max-height:430px){
+  #top{min-height:44px}#news{font-size:16px;min-height:26px;padding:0 4px}
+  .touch .stick{height:96px}
+  .card{gap:6px}
+}
+/* One person on a phone held sideways: stick at one edge, buttons at the other, ghosts between them, so the room gets the height. */
+.hand.only{max-width:none}
+@media (orientation:landscape){
+  .touch .hand.only{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px}
+  .touch .only .pad{display:contents}
+  .touch .only .stick{order:1;flex:none;width:220px}
+  .touch .only .card{order:2;flex:1;justify-content:center}
+  .touch .only .btns{order:3}
+}
+/* Two people on one narrow screen: the buttons stack over the stick. */
+@media (max-width:620px){
+  .touch .hand:not(.only) .pad{flex-direction:column;align-items:stretch;gap:8px}
+  .touch .hand:not(.only) .stick{max-width:none;width:100%;flex:none}
+  .touch .hand:not(.only) .btns{justify-content:space-around;gap:8px}
+  #play .hand:not(.only) .btns button{width:66px;height:66px}
+  #news{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The room"></canvas>
+
+<main id="play" hidden>
+  <header id="top">
+    <div id="where"><b id="roomName"></b><span id="loopNo"></span></div>
+    <div id="clock" role="timer"><span id="secs">10</span><div id="bar"><i></i></div></div>
+    <button id="pauseBtn" type="button" aria-label="Pause"><i></i><i></i></button>
+  </header>
+  <div id="field"></div>
+  <p id="news" aria-live="polite"></p>
+  <footer id="hands"></footer>
+</main>
+
+<section id="home" class="screen">
+  <h1 aria-label="Fractured Time"><span aria-hidden="true">Fractured Time</span><span aria-hidden="true">Fractured Time</span></h1>
+  <p class="lead">You can only touch your own world. Your ghost makes it real for everyone.</p>
+  <div class="row">
+    <button id="play2" class="main" type="button">Two players</button>
+    <button id="play1" type="button">Just me</button>
+  </div>
+  <div class="row small">
+    <button id="roomsBtn" type="button">Rooms</button>
+    <button id="setBtn" type="button">Settings</button>
+  </div>
+</section>
+
+<section id="rooms" class="screen panel" hidden>
+  <h2>Rooms</h2>
+  <div id="roomList"></div>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="settings" class="screen panel" hidden>
+  <h2>Settings</h2>
+  <label>Rhythm <input id="music" type="range" min="0" max="10" step="1"></label>
+  <label>Sounds <input id="sfx" type="range" min="0" max="10" step="1"></label>
+  <label class="check"><input id="calm" type="checkbox"> Reduce motion</label>
+  <div id="keys"></div>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="paused" class="screen panel" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="main" type="button">Resume</button>
+  <button id="restart" type="button">Restart room</button>
+  <button id="pauseSet" type="button">Settings</button>
+  <button id="quit" type="button">Quit to home</button>
+</section>
+
+<section id="end" class="screen panel" hidden>
+  <h2 id="endTitle">Everyone’s home</h2>
+  <p id="stars" role="img"></p>
+  <p id="score"></p>
+  <button id="next" class="main" type="button">Next room</button>
+  <div class="row">
+    <button id="again" type="button">Again</button>
+    <button id="endHome" type="button">Home</button>
+  </div>
+</section>
+
+<section id="oops" class="screen panel" hidden>
+  <h2>Something broke</h2>
+  <p id="oopsText"></p>
+  <button id="reload" class="main" type="button">Start again</button>
+</section>
+<script type="module">
+// ===== src/rules/tuning.js
+const m_rules_tuning_js = (() => {
+// Every number that changes how the game plays lives here. Positions are whole numbers: one tile is U units.
+const U = 960;
+const T = Object.freeze({
+  STEPS_PER_SECOND: 60,
+  LOOP: 600,            // 10 seconds
+  HALF_WIDTH: 300,      // a body is 0.62 of a tile wide
+  HEIGHT: 800,
+  WALK: 80,             // 5 tiles a second
+  START_UP: 20,         // speed gained per step
+  SLOW_DOWN: 20,
+  GRAVITY: 12,
+  JUMP: 168,            // rises 1.2 tiles, so a hop clears one block
+  MAX_FALL: 252,
+  COYOTE: 4,            // steps you can still hop after walking off an edge
+  JUMP_MEMORY: 6,       // steps a hop pressed just before landing is remembered
+  FALL_DEPTH: 1100,     // how far below the map before you are out
+  BACK_AFTER: 32,       // steps out of play after a fall, about a second with the drop itself
+  SHARE_LATE: 15,       // 0.25 s: how long a piece stays real after the ghost leaves
+  GHOSTS_EACH: 3,
+  FAST: 4,              // speed when everybody holds Use
+  FAST_AFTER: 18,       // steps everybody must hold Use first
+  REDO_HOLD: 42,        // steps to hold Use in the freeze
+  REWIND: 60,
+  REWIND_SHORT: 30,
+  REWIND_SHORT_FROM: 6, // the rewind after this loop and later is the short one
+  WAVE: 40,             // how long a wave shows
+});
+return { U, T };
+})();
+
+// ===== src/rules/levels.js
+const m_rules_levels_js = (() => {
+// The two rooms of the prototype.
+// # stone, S Sun's door, T Moon's door, s Sun starts, m Moon starts. Other letters are named in `pieces`, `gates`, `plates`.
+const SUN = 0, MOON = 1;
+const LEVELS = [
+  {
+    id: 'trade', name: 'Trade', par: 2, soloPar: 3,
+    goal: 'Get everyone home.',
+    hint: 'Your ghost makes your bridge real for your friend. What if it just stood there?',
+    soloHint: 'A ghost makes its own bridge real for the other one. Leave Sun’s standing still first.',
+    map: [
+      '...................',
+      '...................',
+      'S....m.......s....T',
+      '###bbbb#####aaaa###',
+    ],
+    pieces: { a: SUN, b: MOON }, plates: {}, gates: {},
+    // Written plans, used by the tests and the checker: w = wait until this second, g = go to this column.
+    plan: [['w10', 'w10'], ['g0', 'g18']],
+    soloPlan: [[SUN, 'w10'], [MOON, 'w4 g18'], [SUN, 'g0']],
+  },
+  {
+    id: 'hold', name: 'Hold the Door', par: 2, soloPar: 3,
+    goal: 'Get everyone home.',
+    hint: 'One ghost can keep the gate open while another one waits on the far side.',
+    soloHint: 'Leave Sun’s ghost on the plate. Then let Moon wait on its bridge before it goes home.',
+    map: [
+      '..........A...........',
+      '..........A...........',
+      '1....s.m..A.........ST',
+      '#############bbbb#####',
+    ],
+    pieces: { b: MOON }, plates: { 1: true }, gates: { A: ['1'] },
+    plan: [['g0', 'w1.5 g15'], ['w2.5 g20', 'w2.5 g21']],
+    soloPlan: [[SUN, 'g0'], [MOON, 'w1.5 g15 w6 g21'], [SUN, 'w2.5 g20']],
+  },
+];
+return { SUN, MOON, LEVELS };
+})();
+
+// ===== src/rules/room.js
+const m_rules_room_js = (() => {
+// Turns a level's text map into what the rules need. Never changes while playing.
+const { U } = m_rules_tuning_js;
+const AIR = 0, STONE = 1, PIECE = 2, GATE = 50;
+
+function buildRoom(level) {
+  const H = level.map.length, W = level.map[0].length;
+  const cells = new Uint8Array(W * H);
+  const room = { id: level.id, level, W, H, cells, pieces: [], gates: [], plates: [], starts: [], doors: [] };
+  const pieceAt = {}, gateAt = {}, plateAt = {};
+  for (const k of Object.keys(level.pieces)) { pieceAt[k] = room.pieces.length; room.pieces.push({ key: k, owner: level.pieces[k], x0: 99, x1: -1, y0: 99, y1: -1 }); }
+  for (const k of Object.keys(level.plates)) { plateAt[k] = room.plates.length; room.plates.push({ key: k, x: 0, y: 0 }); }
+  for (const k of Object.keys(level.gates)) { gateAt[k] = room.gates.length; room.gates.push({ key: k, needs: level.gates[k].map((p) => plateAt[p]), x0: 99, x1: -1, y0: 99, y1: -1 }); }
+  const grow = (r, x, y) => { r.x0 = Math.min(r.x0, x); r.x1 = Math.max(r.x1, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = level.map[y][x], i = y * W + x;
+    if (c === '#') cells[i] = STONE;
+    else if (c in pieceAt) { cells[i] = PIECE + pieceAt[c]; grow(room.pieces[pieceAt[c]], x, y); }
+    else if (c in gateAt) { cells[i] = GATE + gateAt[c]; grow(room.gates[gateAt[c]], x, y); }
+    else if (c in plateAt) { room.plates[plateAt[c]].x = x; room.plates[plateAt[c]].y = y; }
+    else if (c === 's' || c === 'm') room.starts[c === 's' ? 0 : 1] = { x: x * U + U / 2, y: (y + 1) * U };
+    else if (c === 'S' || c === 'T') room.doors[c === 'S' ? 0 : 1] = { x, y };
+    else if (c !== '.') throw new Error(`${level.id}: unknown letter ${c}`);
+  }
+  return room;
+}
+return { AIR, STONE, PIECE, GATE, buildRoom };
+})();
+
+// ===== src/rules/body.js
+const m_rules_body_js = (() => {
+// One living player. Walking, hopping and falling, in whole numbers, so the same buttons always give the same path.
+const { U, T } = m_rules_tuning_js;
+const { STONE, PIECE, GATE } = m_rules_room_js;
+
+const newBody = (seat, start) => ({
+  seat, x: start.x, y: start.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, memory: 0, jumpHeld: false, useHeld: false,
+  out: 0, safeX: start.x, safeY: start.y, inside: 0, wave: 0,
+});
+
+// Is this tile solid for somebody of this world? `inside` holds pieces they were already standing in when those became real.
+function solidTile(room, world, inside, real, open, cx, cy) {
+  if (cx < 0 || cx >= room.W) return true;
+  if (cy >= room.H) return false;
+  const c = room.cells[(cy < 0 ? 0 : cy) * room.W + cx];
+  if (c === STONE) return true;
+  if (c >= GATE) return !open[c - GATE];
+  if (c >= PIECE) { const p = c - PIECE; return room.pieces[p].owner === world || (real[p] && !(inside >> p & 1)); }
+  return false;
+}
+const tile = (v) => Math.floor(v / U);
+
+function boxHits(room, world, inside, real, open, x, y) {
+  const x0 = tile(x - T.HALF_WIDTH), x1 = tile(x + T.HALF_WIDTH - 1), y0 = tile(y - T.HEIGHT), y1 = tile(y - 1);
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (solidTile(room, world, inside, real, open, cx, cy)) return true;
+  return false;
+}
+function supported(room, world, inside, real, open, x, y) {
+  if (((y % U) + U) % U !== 0) return false;
+  const cy = y / U, x0 = tile(x - T.HALF_WIDTH), x1 = tile(x + T.HALF_WIDTH - 1);
+  for (let cx = x0; cx <= x1; cx++) if (solidTile(room, world, inside, real, open, cx, cy)) return true;
+  return false;
+}
+const none = [];
+// Ground you can always come back to: stone, or your own world, under both feet, and not in a gate that may have shut by then.
+function safeHere(room, world, x, y) {
+  const cy = y / U;
+  if (room.gates.some((g) => x + T.HALF_WIDTH > g.x0 * U && x - T.HALF_WIDTH < (g.x1 + 1) * U)) return false;
+  for (const cx of [tile(x - T.HALF_WIDTH), tile(x + T.HALF_WIDTH - 1)]) {
+    if (cx < 0 || cx >= room.W || cy >= room.H) return false;
+    const c = room.cells[cy * room.W + cx];
+    if (!(c === STONE || (c >= PIECE && c < GATE && room.pieces[c - PIECE].owner === world))) return false;
+  }
+  return true;
+}
+
+// One step of one body. Returns what happened, for sounds and pictures: 'jump' | 'land' | 'fall' | 'back' | ''.
+function moveBody(room, b, world, input, real = none, open = none) {
+  const jumpNow = !!input.jump && !b.jumpHeld;
+  b.jumpHeld = !!input.jump;
+  if (b.out > 0) {
+    if (--b.out > 0) return '';
+    b.x = b.safeX; b.y = b.safeY; b.vx = b.vy = 0; b.ground = true; b.coyote = b.memory = 0;
+    b.inside = piecesInside(room, world, b.x, b.y);
+    return 'back';
+  }
+  const dir = Math.sign(input.dir | 0), want = dir * T.WALK;
+  if (dir) b.face = dir;
+  const rate = dir && Math.sign(b.vx) !== -dir ? T.START_UP : T.SLOW_DOWN;
+  b.vx = b.vx < want ? Math.min(want, b.vx + rate) : Math.max(want, b.vx - rate);
+  if (jumpNow) b.memory = T.JUMP_MEMORY;
+  let did = '';
+  const wasGround = b.ground;
+  if (b.memory > 0 && (b.ground || b.coyote > 0)) { b.vy = -T.JUMP; b.ground = false; b.memory = b.coyote = 0; did = 'jump'; }
+  else { if (b.memory > 0) b.memory--; if (b.coyote > 0 && !b.ground) b.coyote--; }
+  // sideways
+  let nx = b.x + b.vx;
+  if (b.vx && boxHits(room, world, b.inside, real, open, nx, b.y)) {
+    nx = b.vx > 0 ? tile(nx + T.HALF_WIDTH - 1) * U - T.HALF_WIDTH : (tile(nx - T.HALF_WIDTH) + 1) * U + T.HALF_WIDTH;
+    if (boxHits(room, world, b.inside, real, open, nx, b.y)) nx = b.x;
+    b.vx = 0;
+  }
+  b.x = nx;
+  // up and down
+  if (b.ground && supported(room, world, b.inside, real, open, b.x, b.y)) b.vy = 0;
+  else {
+    if (b.ground) { b.ground = false; b.coyote = T.COYOTE; }
+    b.vy = Math.min(T.MAX_FALL, b.vy + T.GRAVITY);
+    let ny = b.y + b.vy;
+    if (boxHits(room, world, b.inside, real, open, b.x, ny)) {
+      if (b.vy > 0) { ny = tile(ny - 1) * U; b.ground = true; if (!wasGround && !did) did = 'land'; }
+      else ny = (tile(ny - T.HEIGHT) + 1) * U + T.HEIGHT;
+      if (boxHits(room, world, b.inside, real, open, b.x, ny)) { ny = b.y; b.ground = false; }
+      b.vy = 0;
+    }
+    b.y = ny;
+  }
+  if (b.ground && safeHere(room, world, b.x, b.y)) { b.safeX = b.x; b.safeY = b.y; }
+  if (b.y > room.H * U + T.FALL_DEPTH) { b.out = T.BACK_AFTER; b.ground = false; did = 'fall'; }
+  return did;
+}
+function piecesInside(room, world, x, y) {
+  let m = 0;
+  const x0 = tile(x - T.HALF_WIDTH), x1 = tile(x + T.HALF_WIDTH - 1), y0 = tile(y - T.HEIGHT), y1 = tile(y - 1);
+  for (let i = 0; i < room.pieces.length; i++) { const p = room.pieces[i]; if (p.owner !== world && x1 >= p.x0 && x0 <= p.x1 && y1 >= p.y0 && y0 <= p.y1) m |= 1 << i; }
+  return m;
+}
+return { newBody, solidTile, boxHits, supported, moveBody, piecesInside };
+})();
+
+// ===== src/rules/tape.js
+const m_rules_tape_js = (() => {
+// What a ghost remembers: where somebody was at each step and what they did. Never which buttons they pressed.
+const { T } = m_rules_tuning_js;
+const GROUND = 1, OUT = 2, LEFT = 4, WAVE = 8, JUMPED = 16, LANDED = 32, FELL = 64;
+class Tape {
+  constructor(seat, world, loop) {
+    this.seat = seat; this.world = world; this.loop = loop; this.length = 0;
+    this.x = new Int32Array(T.LOOP + 1); this.y = new Int32Array(T.LOOP + 1); this.f = new Uint8Array(T.LOOP + 1);
+  }
+  write(t, b, did) {
+    this.x[t] = b.x; this.y[t] = b.y;
+    this.f[t] = (b.ground ? GROUND : 0) | (b.out ? OUT : 0) | (b.face < 0 ? LEFT : 0) | did;
+    this.length = t;
+  }
+}
+return { GROUND, OUT, LEFT, WAVE, JUMPED, LANDED, FELL, Tape };
+})();
+
+// ===== src/rules/loop.js
+const m_rules_loop_js = (() => {
+// One ten-second loop: the living, the ghosts, and what is real at this moment.
+const { U, T } = m_rules_tuning_js;
+const { newBody, moveBody, supported, piecesInside } = m_rules_body_js;
+const { Tape, GROUND, OUT, WAVE, JUMPED, LANDED, FELL } = m_rules_tape_js;
+
+const WORLD_OF_SEAT = [0, 1];
+
+class Loop {
+  // seats: who is alive in this loop. tapes: every ghost that was kept, oldest first.
+  constructor(room, seats, tapes, number, opt = {}) {
+    this.room = room; this.number = number; this.t = 0; this.events = []; this.share = opt.share !== false;
+    this.live = seats.map((s) => newBody(s, room.starts[s]));
+    this.mine = seats.map((s) => new Tape(s, WORLD_OF_SEAT[s], number));
+    this.buttons = seats.map(() => new Uint8Array(T.LOOP)); // kept for tests and bug reports only, never used by ghosts
+    this.ghosts = tapes.map((tape) => ({ tape, alive: true, brokeAt: -1, bx: 0, by: 0 }));
+    this.pressed = room.plates.map(() => false);
+    this.open = room.gates.map(() => false);
+    this.real = room.pieces.map(() => false);
+    this.touched = room.pieces.map(() => -999);
+    this.settle();
+    this.live.forEach((b, i) => this.mine[i].write(0, b, 0));
+    this.events.length = 0;
+  }
+  say(type, data) { this.events.push({ type, t: this.t, ...data }); }
+
+  // Works out what is pressed, shared and open, and which ghosts break. Repeats until nothing changes.
+  settle() {
+    const { room, t } = this, wasReal = this.real.slice(), wasOpen = this.open.slice(), wasPressed = this.pressed.slice(), touchedBefore = this.touched.slice();
+    const there = (g) => g.alive && !(g.tape.f[t] & OUT);
+    for (;;) {
+      const bodies = [];
+      for (const g of this.ghosts) if (there(g)) bodies.push([g.tape.x[t], g.tape.y[t]]);
+      for (const b of this.live) if (!b.out) bodies.push([b.x, b.y]);
+      room.plates.forEach((p, i) => { this.pressed[i] = bodies.some(([x, y]) => Math.floor(x / U) === p.x && y === (p.y + 1) * U); });
+      room.gates.forEach((g, i) => {
+        this.open[i] = g.needs.every((p) => this.pressed[p]) || (wasOpen[i] && bodies.some(([x, y]) => inGap(g, x, y)));
+      });
+      room.pieces.forEach((p, i) => {
+        const now = this.share && this.ghosts.some((g) => there(g) && g.tape.world === p.owner && touches(p, g.tape.x[t], g.tape.y[t], g.tape.f[t]));
+        this.touched[i] = now ? t : touchedBefore[i];
+        this.real[i] = t - this.touched[i] <= T.SHARE_LATE;
+      });
+      let broke = false;
+      for (const g of this.ghosts) {
+        if (!there(g)) continue;
+        const x = g.tape.x[t], y = g.tape.y[t], w = g.tape.world;
+        const noFloor = (g.tape.f[t] & GROUND) && !supported(room, w, 0, this.real, this.open, x, y);
+        const inGate = room.gates.some((gate, i) => !this.open[i] && inGap(gate, x, y));
+        if (noFloor || inGate) { g.alive = false; g.brokeAt = t; g.bx = x; g.by = y; broke = true; this.say('break', { seat: g.tape.seat, loop: g.tape.loop, x, y, why: noFloor ? 'floor' : 'gate' }); }
+      }
+      if (!broke) break;
+    }
+    for (const b of this.live) {
+      if (b.out) continue;
+      b.inside = (b.inside & piecesInside(room, WORLD_OF_SEAT[b.seat], b.x, b.y)) | insideNotReal(room, b, wasReal);
+      if (b.ground && !supported(room, WORLD_OF_SEAT[b.seat], b.inside, this.real, this.open, b.x, b.y)) { b.ground = false; b.coyote = T.COYOTE; }
+    }
+    this.real.forEach((r, i) => { if (r !== wasReal[i]) this.say(r ? 'real' : 'unreal', { piece: i }); });
+    this.open.forEach((o, i) => { if (o !== wasOpen[i]) this.say(o ? 'open' : 'close', { gate: i }); });
+    this.pressed.forEach((o, i) => { if (o !== wasPressed[i]) this.say(o ? 'press' : 'release', { plate: i }); });
+  }
+
+  // inputs[i] belongs to this.live[i].
+  step(inputs) {
+    if (this.t >= T.LOOP) return;
+    const did = this.live.map((b, i) => {
+      const inp = inputs[i], use = !!inp.use && !b.useHeld;
+      b.useHeld = !!inp.use;
+      this.buttons[i][this.t] = (Math.sign(inp.dir | 0) + 1) | (inp.jump ? 4 : 0) | (inp.use ? 8 : 0);
+      let f = 0;
+      if (b.wave > 0) b.wave--;
+      if (use && !b.out) { b.wave = T.WAVE; f |= WAVE; this.say('wave', { seat: b.seat, x: b.x, y: b.y }); }
+      const m = moveBody(this.room, b, WORLD_OF_SEAT[b.seat], inp, this.real, this.open);
+      if (m) this.say(m, { seat: b.seat, x: b.x, y: b.y });
+      return f | (m === 'jump' ? JUMPED : m === 'land' ? LANDED : m === 'fall' ? FELL : 0);
+    });
+    this.t++;
+    for (const g of this.ghosts) if (g.alive && g.tape.f[this.t] & WAVE) this.say('wave', { seat: g.tape.seat, ghost: true, x: g.tape.x[this.t], y: g.tape.y[this.t] });
+    this.settle();
+    this.live.forEach((b, i) => this.mine[i].write(this.t, b, did[i]));
+  }
+
+  seatHome(seat, withGhosts) {
+    const d = this.room.doors[seat], at = (x, y) => Math.floor(x / U) === d.x && y === (d.y + 1) * U;
+    for (const b of this.live) if (b.seat === seat && !b.out && b.ground && at(b.x, b.y)) return true;
+    return withGhosts && this.ghosts.some((g) => g.alive && g.tape.seat === seat && !(g.tape.f[this.t] & OUT) && at(g.tape.x[this.t], g.tape.y[this.t]));
+  }
+  // Everything that must be the same after a rewind, as text.
+  snapshot() { return JSON.stringify([this.t, this.live, this.pressed, this.open, this.real]); }
+}
+// Is a body in a gate's gap? Gates reach up past the top of the room.
+const inGap = (g, x, y) => x + T.HALF_WIDTH > g.x0 * U && x - T.HALF_WIDTH < (g.x1 + 1) * U && y - T.HEIGHT < (g.y1 + 1) * U;
+function touches(p, x, y, f) {
+  const l = x - T.HALF_WIDTH, r = x + T.HALF_WIDTH, top = y - T.HEIGHT;
+  if ((f & GROUND) && y === p.y0 * U && r > p.x0 * U && l < (p.x1 + 1) * U) return true;
+  return y > p.y0 * U && top < (p.y1 + 1) * U && (r === p.x0 * U || l === (p.x1 + 1) * U);
+}
+// A piece that turns solid around you waits until you have stepped out.
+function insideNotReal(room, b, wasReal) {
+  const now = piecesInside(room, WORLD_OF_SEAT[b.seat], b.x, b.y);
+  let m = 0;
+  for (let i = 0; i < room.pieces.length; i++) if ((now >> i & 1) && !wasReal[i]) m |= 1 << i;
+  return m;
+}
+return { WORLD_OF_SEAT, Loop };
+})();
+
+// ===== src/rules/game.js
+const m_rules_game_js = (() => {
+// A room from the first freeze to everybody home: freeze, ten seconds, rewind, and the ghosts that are kept.
+// No screen, no sound, no clock of its own. Somebody calls tick() sixty times a second.
+const { T } = m_rules_tuning_js;
+const { buildRoom } = m_rules_room_js;
+const { Loop } = m_rules_loop_js;
+
+const still = Object.freeze({ dir: 0, jump: false, use: false });
+
+class Game {
+  // mode: 'two' (both seats alive in every loop) or 'solo' (one person, one seat a loop)
+  constructor(level, mode = 'two', opt = {}) {
+    this.level = level; this.room = buildRoom(level); this.mode = mode; this.opt = opt;
+    this.restart();
+  }
+  restart() {
+    this.tapes = []; this.number = 1; this.events = []; this.seat = 0; this.result = null; this.lastKept = true;
+    this.armed = [false, false]; this.redo = [0, 0]; this.redoReady = [false, false]; this.fastFor = 0;
+    this.toFreeze();
+  }
+  get seats() { return this.mode === 'solo' ? [this.seat] : [0, 1]; }
+  get fast() { return this.phase === 'run' && this.fastFor >= T.FAST_AFTER; }
+  get rewindLength() { return this.number - 1 >= T.REWIND_SHORT_FROM ? T.REWIND_SHORT : T.REWIND; }
+  ghostsOf(seat) { return this.tapes.filter((t) => t.seat === seat); }
+  full(seat) { return this.ghostsOf(seat).length >= T.GHOSTS_EACH; }
+  say(type, data) { this.events.push({ type, ...data }); }
+  takeEvents() { const e = this.events; this.events = []; return e; }
+
+  toFreeze() {
+    this.phase = 'freeze'; this.fastFor = 0;
+    this.armed = [false, false]; this.redo = [0, 0]; this.redoReady = [false, false];
+    this.newLoop();
+  }
+  newLoop() { this.loop = new Loop(this.room, this.seats, this.tapes, this.number, this.opt); }
+
+  // Alone: choose who you are in the next loop.
+  chooseSeat(seat) {
+    if (this.mode !== 'solo' || this.phase !== 'freeze' || seat === this.seat) return false;
+    this.seat = seat; this.toFreeze(); this.say('seat', { seat }); return true;
+  }
+  // Take back a player's newest ghost. Alone, it's simply the newest one, and you become that player again.
+  dropNewest(seat) {
+    if (this.phase !== 'freeze') return false;
+    let i = this.tapes.length - 1;
+    if (this.mode !== 'solo') while (i >= 0 && this.tapes[i].seat !== seat) i--;
+    if (i < 0) return false;
+    const [tape] = this.tapes.splice(i, 1);
+    if (this.mode === 'solo') this.seat = tape.seat;
+    const ready = this.redoReady, armed = this.armed;
+    this.toFreeze(); this.redoReady = ready.map((r, s) => (s === seat ? false : r)); this.armed = armed;
+    this.say('drop', { seat: tape.seat, loop: tape.loop });
+    return true;
+  }
+
+  // inputs[seat] = { dir, jump, use }. Alone, the one person's input is used for whoever they are.
+  tick(inputs) {
+    const at = (s) => (this.mode === 'solo' ? inputs[0] : inputs[s]) || still;
+    if (this.phase === 'freeze') {
+      let go = false;
+      for (const s of this.seats) {
+        const i = at(s), moving = !!(i.dir || i.jump);
+        if (!moving) this.armed[s] = true; else if (this.armed[s]) go = true;
+        if (!i.use) { this.redoReady[s] = true; this.redo[s] = 0; }
+        else if (this.redoReady[s] && (this.mode === 'solo' ? this.tapes.length : this.ghostsOf(s).length)) {
+          if (++this.redo[s] >= T.REDO_HOLD) { this.dropNewest(s); return; }
+        }
+      }
+      if (!go) return;
+      this.phase = 'run'; this.say('go');
+      for (const b of this.loop.live) b.useHeld = !!at(b.seat).use;
+    }
+    if (this.phase === 'run') {
+      const held = this.seats.every((s) => at(s).use);
+      this.fastFor = held ? this.fastFor + 1 : 0;
+      this.loop.step(this.seats.map(at));
+      this.events.push(...this.loop.events.splice(0));
+      if ([0, 1].every((s) => this.loop.seatHome(s, this.mode === 'solo'))) return this.win();
+      if (this.loop.t >= T.LOOP) {
+        this.lastKept = true;
+        this.lost = [];
+        for (const tape of this.loop.mine) { if (this.full(tape.seat)) { this.lastKept = false; this.lost.push(tape.seat); } else this.tapes.push(tape); }
+        this.number++; this.phase = 'rewind'; this.rewindLeft = this.rewindLength; this.say('rewind', { kept: this.lastKept });
+      }
+      return;
+    }
+    if (this.phase === 'rewind' && --this.rewindLeft <= 0) {
+      if (this.mode === 'solo') this.seat = 1 - this.seat;
+      this.toFreeze(); this.say('freeze');
+    }
+  }
+  // Attempts are free: only the loops whose ghosts are still here count, plus this one.
+  loopsUsed() { return new Set(this.tapes.map((t) => t.loop)).size + 1; }
+  win() {
+    const par = this.mode === 'solo' ? this.level.soloPar : this.level.par, used = this.loopsUsed();
+    this.result = { used, par, tries: this.number, stars: used <= par ? 2 : 1, seconds: this.loop.t / T.STEPS_PER_SECOND };
+    this.phase = 'won'; this.say('won', this.result);
+  }
+}
+return { Game };
+})();
+
+// ===== src/rules/follower.js
+const m_rules_follower_js = (() => {
+// A computer player that follows a written plan (the home screen's demo, the tests and the checker use it): "w2.5" wait until 2.5 s, "g20" go to column 20.
+const { U, T } = m_rules_tuning_js;
+function follower(text, late = 0) {
+  const todo = text.split(/\s+/).filter(Boolean).map((w) => [w[0], parseFloat(w.slice(1))]);
+  return (body, t) => {
+    while (todo.length) {
+      const [k, v] = todo[0];
+      if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { dir: 0, jump: false, use: false }; }
+      const gap = v * U + U / 2 - body.x, stop = (body.vx * body.vx) / (2 * T.SLOW_DOWN);
+      if (Math.abs(gap) < 150 && body.ground) { todo.shift(); continue; }
+      return { dir: Math.abs(gap) <= stop ? 0 : Math.sign(gap), jump: false, use: false };
+    }
+    return { dir: 0, jump: false, use: false };
+  };
+}
+return { follower };
+})();
+
+// ===== src/app/colors.js
+const m_app_colors_js = (() => {
+// Every colour the picture uses. css/game.css repeats the ones the menus need under the same names.
+const C = Object.freeze({
+  dusk: ['#2c3560', '#1b2140'], night: ['#151a30', '#0d1120'],
+  far: '#1f2747', far2: '#252e54',
+  stone: '#66719a', stoneTop: '#8d98c4', stoneDark: '#4a547a', stoneLine: '#3a4366',
+  ink: '#eef1fb', quiet: '#aab4d6', shade: '#0d1120',
+  world: ['#ffb52e', '#6f9bff'], worldDeep: ['#c97f10', '#3f66c9'], worldPale: ['#ffe2a8', '#cddcff'],
+  green: '#57e39a', greenDeep: '#1f8f5a', bad: '#ff8f7a',
+});
+const NAME = ['Sun', 'Moon'];
+return { C, NAME };
+})();
+
+// ===== src/app/draw.js
+const m_app_draw_js = (() => {
+// Draws a room on a canvas from the state of the rules. It never changes the game.
+const { U, T } = m_rules_tuning_js;
+const { STONE } = m_rules_room_js;
+const { GROUND, OUT, LEFT, WAVE } = m_rules_tape_js;
+const { C } = m_app_colors_js;
+
+const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mix = (a, b, k) => { const p = (h, i) => parseInt(h.slice(i, i + 2), 16); return `rgb(${[1, 3, 5].map((i) => Math.round(lerp(p(a, i), p(b, i), k))).join()})`; };
+const noise = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+function sign(g, world, x, y, r, color, line = 0) {
+  g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = color; g.lineWidth = line || r * 0.2; g.lineCap = 'round';
+  if (world === 0) {
+    g.beginPath(); g.arc(0, 0, r * 0.48, 0, TAU); g.fill();
+    g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; g.moveTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke();
+  } else {
+    g.beginPath(); g.arc(0, 0, r * 0.92, 0.9, TAU - 0.9); g.arc(r * 0.5, 0, r * 0.74, TAU - 1.45, 1.45, true); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+
+class View {
+  constructor(canvas) { this.canvas = canvas; this.g = canvas.getContext('2d'); this.fx = []; this.gateUp = []; this.glow = []; this.press = []; this.home = [0, 0]; this.now = 0; this.calm = false; }
+  resize() {
+    const d = Math.min(globalThis.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+    if (this.w !== w || this.h !== h || this.d !== d) { this.canvas.width = Math.round(w * d); this.canvas.height = Math.round(h * d); this.w = w; this.h = h; this.d = d; }
+  }
+  reset() { this.fx.length = 0; this.gateUp = []; this.glow = []; this.press = []; this.home = [0, 0]; this.cam = undefined; }
+  puff(type, x, y, data) { if (this.fx.length > 60) this.fx.shift(); this.fx.push({ type, x: x / U, y: y / U, at: this.now, ...data }); }
+
+  // rect: where the room must fit, in page pixels. k: how far between the last step and the next one.
+  draw(game, rect, k, dt, opt = {}) {
+    this.resize(); this.now += dt;
+    const g = this.g, loop = game.loop;
+    g.setTransform(this.d, 0, 0, this.d, 0, 0);
+    let t = loop.t + (game.phase === 'run' ? k - 1 : 0), back = false;
+    if (game.phase === 'rewind') { const f = clamp((game.rewindLeft - k) / game.rewindLength); t = this.calm ? T.LOOP : T.LOOP * f * f * (3 - 2 * f); back = true; }
+    t = clamp(t, 0, T.LOOP);
+    this.sky(t / T.LOOP, back, opt);
+    // On an upright phone with one player, the whole room would be tiny: show it small on top, and closer up below.
+    if (opt.follow && rect.height > rect.width * 0.75) {
+      const small = { left: rect.left, top: rect.top, width: rect.width, height: Math.min(rect.height * 0.3, rect.width * 0.27) };
+      this.room(game, small, k, t, back, dt, { ...opt, names: false, map: true });
+      const top = small.top + small.height + 10, big = { left: 0, top, width: this.w, height: rect.top + rect.height - top };
+      this.room(game, big, k, t, back, 0, { ...opt, wide: 9.5 });
+    } else this.room(game, rect, k, t, back, dt, opt);
+  }
+  room(game, rect, k, t, back, dt, opt) {
+    const g = this.g, room = game.room, loop = game.loop;
+    // rows shown: room for a hop or a gate above, and a little under the floor
+    const over = room.gates.length ? 0.7 : 0, rows = room.H + over + 0.4, s = Math.min(rect.width / (opt.wide || room.W + 0.6), rect.height / rows, 92);
+    let ox = rect.left + (rect.width - room.W * s) / 2; const oy = rect.top + (rect.height - rows * s) * 0.5 + over * s;
+    if (opt.wide) {
+      const tape = loop.mine[0], i = Math.round(t), at = back ? tape.x[i] / U : loop.live[0].x / U, half = rect.width / s / 2, want = clamp(at, half - 0.5, room.W - half + 0.5);
+      this.cam = this.cam === undefined || this.calm || Math.abs(this.cam - want) > 12 ? want : lerp(this.cam, want, 0.14); ox = rect.left + rect.width / 2 - this.cam * s;
+    }
+    this.s = s; g.save();
+    if (opt.wide) { g.beginPath(); g.rect(rect.left, rect.top, rect.width, rect.height); g.clip(); }
+    g.translate(ox, oy); g.scale(s, s);
+    const floor = room.H - 1;
+    this.islands(room, floor);
+    this.wires(room, loop, floor);
+    this.doors(game, floor, dt);
+    this.plates(room, loop, floor, dt);
+    this.pieces(room, loop, t, floor, dt, back);
+    this.gates(room, loop, floor, dt);
+    // figures: ghosts under the living
+    const fade = game.phase === 'rewind' && this.calm ? Math.abs(game.rewindLeft / game.rewindLength - 0.5) * 2 : 1;
+    g.globalAlpha = fade;
+    for (const q of loop.ghosts) {
+      if (!q.alive && !(back && t <= q.brokeAt)) { this.broken(q); continue; }
+      this.tapeFigure(q.tape, t, true, game, back ? 0 : this.aside(game));
+    }
+    if (back) for (const m of loop.mine) this.tapeFigure(m, t, false, game);
+    else loop.live.forEach((b, i) => this.living(b, loop.mine[i], game, k));
+    g.globalAlpha = 1;
+    if (opt.names !== false) this.names(game, loop, t, back, k);
+    if (!opt.map) this.effects();
+    g.restore();
+    if (opt.map) { g.strokeStyle = C.stoneDark; g.lineWidth = 1; g.beginPath(); g.moveTo(rect.left, rect.top + rect.height + 4.5); g.lineTo(rect.left + rect.width, rect.top + rect.height + 4.5); g.stroke(); }
+  }
+
+  sky(p, back, opt) {
+    const g = this.g, w = this.w, h = this.h, dark = opt.still ? 0.25 : p;
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, mix(C.dusk[1], C.night[1], dark)); gr.addColorStop(1, mix(C.dusk[0], C.night[0], dark));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = C.ink;
+    for (let i = 0; i < 70; i++) { const a = clamp(dark * 1.6 - noise(i + 9) * 0.9, 0.06, 0.75); g.globalAlpha = a; const r = 0.6 + noise(i + 50) * 1.1; g.fillRect(noise(i) * w, noise(i + 200) * h * 0.72, r, r); }
+    g.globalAlpha = 1;
+    // pieces of the same house, far away: never in a player's colour
+    for (let i = 0; i < 9; i++) {
+      const near = i % 3 === 0, z = (near ? 1.25 : 0.7) * Math.min(w, h * 1.8) / 900, x = ((noise(i * 3.3) * 1.2 - 0.1) * w), y = h * (0.1 + noise(i * 7.7) * 0.8) + (this.calm ? 0 : Math.sin(this.now * 0.35 + i) * 4);
+      g.save(); g.translate(x, y); g.scale(z, z); g.fillStyle = near ? C.far2 : C.far; g.globalAlpha = 0.75;
+      const q = i % 4;
+      if (q === 0) { for (let j = 0; j < 5; j++) g.fillRect(-60 + j * 24, 30 - j * 15, 26, 15 + j * 15); } // stairs
+      else if (q === 1) { g.fillRect(-36, -60, 10, 120); g.fillRect(26, -60, 10, 120); g.fillRect(-46, -70, 92, 12); g.fillRect(-50, 56, 100, 14); } // doorway
+      else if (q === 2) { g.fillRect(-45, -45, 90, 90); g.globalAlpha = 1; g.fillStyle = mix(C.dusk[0], C.night[0], dark); for (const [a, b] of [[-37, -37], [4, -37], [-37, 4], [4, 4]]) g.fillRect(a, b, 33, 33); } // window
+      else { g.beginPath(); g.moveTo(-70, 20); g.lineTo(0, -34); g.lineTo(70, 20); g.lineTo(54, 20); g.lineTo(0, -18); g.lineTo(-54, 20); g.fill(); g.fillRect(26, -40, 14, 30); } // roof
+      g.restore();
+    }
+  }
+
+  islands(room, floor) {
+    const g = this.g;
+    for (let x = 0; x < room.W;) {
+      if (room.cells[floor * room.W + x] !== STONE) { x++; continue; }
+      let e = x; while (e < room.W && room.cells[floor * room.W + e] === STONE) e++;
+      const w = e - x;
+      // rough underside
+      g.beginPath(); g.moveTo(x, floor + 0.55); const n = Math.max(3, Math.round(w * 1.2));
+      for (let i = 0; i <= n; i++) { const f = i / n, d = Math.sin(f * Math.PI) * Math.min(0.55, w * 0.16) + noise(x * 9 + i) * 0.16; g.lineTo(x + f * w, floor + 0.62 + d); }
+      g.lineTo(e, floor + 0.55); g.closePath(); g.fillStyle = C.stoneDark; g.fill();
+      g.fillStyle = C.stone; this.round(x, floor, w, 0.66, 0.09); g.fill();
+      g.strokeStyle = C.stoneLine; g.lineWidth = 0.025; g.beginPath();
+      for (let i = 1; i < w * 1; i++) { const q = x + i; g.moveTo(q, floor + 0.17); g.lineTo(q, floor + 0.4); g.moveTo(q - 0.5, floor + 0.4); g.lineTo(q - 0.5, floor + 0.62); }
+      g.moveTo(x + 0.05, floor + 0.4); g.lineTo(e - 0.05, floor + 0.4); g.stroke();
+      g.fillStyle = C.stoneTop; this.round(x, floor, w, 0.14, 0.06); g.fill();
+      x = e;
+    }
+  }
+  round(x, y, w, h, r) { const g = this.g; g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+  wires(room, loop, floor) {
+    const g = this.g;
+    room.gates.forEach((gt, i) => gt.needs.forEach((p) => {
+      const on = loop.pressed[p], a = room.plates[p].x + 0.5, b = gt.x0 + 0.5;
+      g.strokeStyle = on ? C.green : C.greenDeep; g.lineWidth = on ? 0.09 : 0.06; g.lineCap = 'round'; g.setLineDash([0.01, 0.24]); g.lineDashOffset = on && !this.calm ? -this.now * 1.2 * Math.sign(b - a) : 0;
+      g.beginPath(); g.moveTo(a, floor + 0.28); g.lineTo(b, floor + 0.28); g.stroke(); g.setLineDash([]); void i;
+    }));
+  }
+  plates(room, loop, floor, dt) {
+    const g = this.g;
+    room.plates.forEach((p, i) => {
+      const v = this.press[i] = lerp(this.press[i] ?? 0, loop.pressed[i] ? 1 : 0, clamp(dt * 18)), h = lerp(0.2, 0.06, v);
+      g.fillStyle = C.greenDeep; this.round(p.x + 0.02, floor - 0.05, 0.96, 0.1, 0.05); g.fill();
+      g.fillStyle = C.green; this.round(p.x + 0.1, floor - h, 0.8, h, 0.05); g.fill();
+      if (v > 0.5) { g.globalAlpha = 0.25; g.fillStyle = C.green; this.round(p.x, floor - 0.9, 1, 0.9, 0.1); g.fill(); g.globalAlpha = 1; }
+    });
+  }
+  gates(room, loop, floor, dt) {
+    const g = this.g;
+    room.gates.forEach((q, i) => {
+      const v = this.gateUp[i] = this.calm ? +loop.open[i] : lerp(this.gateUp[i] ?? 0, loop.open[i] ? 1 : 0, clamp(dt * 14));
+      const top = -0.35, h = floor - top;
+      g.fillStyle = C.stone; this.round(q.x0 - 0.16, top - 0.2, 1.32, 0.3, 0.08); g.fill();
+      g.strokeStyle = C.greenDeep; g.lineWidth = 0.05; g.setLineDash([0.12, 0.14]); g.strokeRect(q.x0 + 0.12, top + 0.1, 0.76, h - 0.12); g.setLineDash([]);
+      const len = (h - 0.1) * (1 - v * 0.9);
+      g.save(); g.beginPath(); g.rect(q.x0, top + 0.1, 1, h); g.clip();
+      g.fillStyle = C.green; for (let j = 0; j < 3; j++) { this.round(q.x0 + 0.14 + j * 0.29, top + 0.05, 0.15, len, 0.05); g.fill(); }
+      g.fillRect(q.x0 + 0.1, top + len * 0.5, 0.8, 0.11); g.fillRect(q.x0 + 0.1, top + len - 0.12, 0.8, 0.13);
+      g.restore();
+    });
+  }
+  doors(game, floor, dt) {
+    const g = this.g, { room, loop } = game;
+    room.doors.forEach((d, s) => {
+      const on = loop.seatHome(s, game.mode === 'solo') && game.phase !== 'rewind', v = this.home[s] = lerp(this.home[s], on ? 1 : 0, clamp(dt * 12)), x = d.x, y = floor - 1.5;
+      if (v > 0.02) { const gr = g.createRadialGradient(x + 0.5, floor - 0.7, 0.1, x + 0.5, floor - 0.7, 1.7); gr.addColorStop(0, C.world[s]); gr.addColorStop(1, 'transparent'); g.globalAlpha = 0.5 * v; g.fillStyle = gr; g.fillRect(x - 1.2, floor - 2.4, 3.4, 2.4); g.globalAlpha = 1; }
+      g.beginPath(); g.moveTo(x + 0.04, floor); g.lineTo(x + 0.04, y + 0.42); g.arc(x + 0.5, y + 0.46, 0.46, Math.PI, 0); g.lineTo(x + 0.96, floor); g.closePath();
+      g.fillStyle = mix('#141a2b', C.worldDeep[s], 0.35 + v * 0.5); g.fill(); g.strokeStyle = C.world[s]; g.lineWidth = 0.1; g.stroke();
+      sign(g, s, x + 0.5, y - 0.42, 0.3, C.world[s]);
+    });
+  }
+  pieces(room, loop, t, floor, dt, back) {
+    const g = this.g;
+    room.pieces.forEach((p, i) => {
+      const since = loop.t - loop.touched[i], real = loop.real[i] && !back, blink = real && since > 0 ? 0.35 : 1;
+      const v = this.glow[i] = lerp(this.glow[i] ?? 0, real ? blink : 0, clamp(dt * (real ? 20 : 12)));
+      const x = p.x0, w = p.x1 - p.x0 + 1, y = p.y0, h = 0.5, c = C.world[p.owner];
+      if (v > 0.02) {
+        g.globalAlpha = v * 0.45; const gl = g.createLinearGradient(0, y - 1.1, 0, y + 0.1); gl.addColorStop(0, 'transparent'); gl.addColorStop(1, c); g.fillStyle = gl; g.fillRect(x, y - 1.1, w, 1.1);
+        g.globalAlpha = v; const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, C.worldPale[p.owner]); gr.addColorStop(0.3, c); gr.addColorStop(1, C.worldDeep[p.owner]); g.fillStyle = gr; this.round(x + 0.03, y, w - 0.06, h, 0.08); g.fill();
+        g.fillStyle = '#fff'; g.globalAlpha = v * 0.9; this.round(x + 0.06, y + 0.02, w - 0.12, 0.07, 0.03); g.fill(); g.globalAlpha = 1;
+      }
+      g.globalAlpha = 1 - v * 0.75; g.strokeStyle = c; g.lineWidth = 0.07; g.setLineDash([0.22, 0.16]); g.lineCap = 'round'; this.round(x + 0.07, y + 0.05, w - 0.14, h - 0.06, 0.08); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      sign(g, p.owner, x + w / 2, y + h / 2 + 0.01, 0.2, v > 0.5 ? '#141a2b' : c);
+      void t; void floor;
+    });
+  }
+
+  // One figure, feet at x,y. Sun has rays, Moon has a crescent cap, so they differ without colour.
+  figure(world, x, y, o) {
+    const g = this.g, c = C.world[world], air = !o.ground, walk = o.ground && o.moving, swing = walk ? Math.sin(x * 7.2) : 0, sq = o.land || 0;
+    g.save(); g.translate(x, y); g.scale((o.left ? -1 : 1) * (1 + sq * 0.14), 1 - sq * 0.16);
+    const a = o.ghost ? 0.5 : 1, edge = o.ghost ? c : '#fff';
+    g.globalAlpha *= a;
+    g.strokeStyle = o.ghost ? c : C.worldPale[world]; g.lineWidth = 0.13; g.lineCap = 'round';
+    g.beginPath();
+    for (const q of [-1, 1]) { const f = air ? q * 0.1 : q * 0.11 + swing * q * 0.13; g.moveTo(q * 0.1, -0.24); g.lineTo(f, air ? -0.1 - (q > 0 ? 0.06 : 0) : -0.06 - Math.max(0, swing * q) * 0.05); }
+    if (o.wave) { const w = Math.sin(this.now * 16) * 0.09; g.moveTo(0.22, -0.42); g.lineTo(0.38 + w, -0.78); }
+    g.stroke();
+    if (world === 0) { // rays
+      g.strokeStyle = c; g.lineWidth = 0.075; g.beginPath(); for (let i = 0; i < 7; i++) { const r = Math.PI + (i + 0.5) * Math.PI / 7; g.moveTo(Math.cos(r) * 0.34, -0.52 + Math.sin(r) * 0.34); g.lineTo(Math.cos(r) * 0.47, -0.52 + Math.sin(r) * 0.47); } g.stroke();
+    } else { // crescent cap, drooping behind
+      g.fillStyle = C.worldDeep[1]; g.strokeStyle = c; g.lineWidth = 0.04; g.beginPath(); g.moveTo(0.27, -0.7); g.quadraticCurveTo(0.08, -1.14, -0.42, -0.86); g.quadraticCurveTo(-0.16, -0.86, -0.27, -0.66); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = C.worldPale[1]; g.beginPath(); g.arc(-0.44, -0.84, 0.075, 0, TAU); g.fill();
+    }
+    g.beginPath(); g.roundRect(-0.28, -0.8, 0.56, 0.62, 0.25);
+    g.fillStyle = c; g.fill(); g.strokeStyle = edge; g.lineWidth = o.ghost ? 0.05 : 0.065; if (o.ghost) g.setLineDash([0.11, 0.09]); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#141a2b'; for (const q of [0, 1]) { g.beginPath(); g.ellipse(0.02 + q * 0.16, -0.56, 0.042, o.happy ? 0.025 : 0.065, 0, 0, TAU); g.fill(); }
+    g.restore();
+  }
+  // While time is stopped every ghost stands exactly where its player stands. Draw it half a step aside, so it can be seen.
+  aside(game) { return game.phase === 'freeze' ? -0.58 : Math.max(0, 0.58 - game.loop.t * 0.03) * -1; }
+  tapeFigure(tape, t, ghost, game, aside = 0) {
+    const i = Math.floor(t), j = Math.min(i + 1, T.LOOP), f = tape.f[i];
+    if (f & OUT) return;
+    const far = Math.abs(tape.x[j] - tape.x[i]) > U, q = far ? 0 : t - i, x = lerp(tape.x[i], tape.x[j], q) / U + aside, y = lerp(tape.y[i], tape.y[j], q) / U;
+    if (ghost) { // trail
+      const g = this.g; g.fillStyle = C.world[tape.world];
+      for (let n = 1; n <= 5; n++) { const p = i - n * 6; if (p < 0 || tape.f[p] & OUT || Math.abs(tape.x[p] - tape.x[i]) < 120) continue; g.globalAlpha = 0.22 * (1 - n / 6); g.beginPath(); g.arc(tape.x[p] / U, tape.y[p] / U - 0.45, 0.16 - n * 0.015, 0, TAU); g.fill(); }
+      g.globalAlpha = 1;
+    }
+    let wave = false; for (let n = Math.max(0, i - T.WAVE); n <= i; n++) if (tape.f[n] & WAVE) wave = true;
+    this.figure(tape.world, x, y, { ghost, ground: f & GROUND, left: f & LEFT, moving: tape.x[i] !== tape.x[j], wave });
+  }
+  living(b, tape, game, k) {
+    if (b.out) return;
+    const t = game.loop.t, p = Math.max(0, t - 1), run = game.phase === 'run' && t > 0 && !(tape.f[p] & OUT);
+    const x = (run ? lerp(tape.x[p], b.x, k) : b.x) / U, y = (run ? lerp(tape.y[p], b.y, k) : b.y) / U;
+    const won = game.phase === 'won';
+    this.figure(b.seat, x, won && !this.calm ? y - Math.abs(Math.sin(this.now * 7 + b.seat)) * 0.22 : y, { ground: b.ground, left: b.face < 0, moving: b.vx !== 0, wave: b.wave > 0 || won, happy: won });
+  }
+  names(game, loop, t, back, k) {
+    const g = this.g, px = 1 / this.s, size = clamp(0.34, 15 * px, 0.62);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tag = (txt, x, y, c, bold) => {
+      g.font = `${bold ? 700 : 600} ${size}px "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif`;
+      const w = g.measureText(txt).width + size * 0.55; g.globalAlpha = bold ? 0.86 : 0.7; g.fillStyle = C.shade; this.round(x - w / 2, y - size * 0.62, w, size * 1.22, size * 0.4); g.fill(); g.globalAlpha = 1; g.fillStyle = c; g.fillText(txt, x, y + size * 0.05);
+    };
+    const i = Math.round(t), groups = [];
+    for (const q of loop.ghosts) { if (!q.alive || q.tape.f[i] & OUT) continue; groups.push([q.tape.x[i] / U + (back ? 0 : this.aside(game)), q.tape.y[i] / U, String(q.tape.loop), q.tape.world]); }
+    // ghosts standing in the same spot share one tag
+    const done = []; for (const [x, y, n, w] of groups) { const o = done.find((d) => d.w === w && Math.abs(d.x - x) < 0.5 && Math.abs(d.y - y) < 0.4); if (o) o.n += ' ' + n; else done.push({ x, y, n, w }); }
+    if (!back) for (const d of done) tag(d.n, d.x, d.y - 1.06 - size * 0.5, C.worldPale[d.w], false);
+    let last = null;
+    if (!back) loop.live.forEach((b, s) => { if (b.out) return; const p = loop.mine[s], q = Math.max(0, loop.t - 1), run = game.phase === 'run' && loop.t > 0 && !(p.f[q] & OUT); const x = (run ? lerp(p.x[q], b.x, k) : b.x) / U, y = (run ? lerp(p.y[q], b.y, k) : b.y) / U;
+      let up = done.some((d) => Math.abs(d.x - x) < size * 2.2 && Math.abs(d.y - y) < 0.5) ? 1.3 : 0;
+      if (last && Math.abs(last.x - x) < size * 3.4 && Math.abs(last.y - y) < 0.6) up = last.up + 1.3; // two names never cover each other
+      last = { x, y, up }; tag(b.seat ? 'Moon' : 'Sun', x, y - 1.1 - size * (0.5 + up), C.world[b.seat], true); });
+  }
+  broken(q) {
+    const g = this.g, x = q.bx / U, y = q.by / U - 0.45;
+    g.strokeStyle = C.bad; g.lineWidth = 0.08; g.lineCap = 'round'; g.beginPath(); for (const [a, b] of [[-1, -1], [1, -1]]) { g.moveTo(x + a * 0.3, y + b * 0.3); g.lineTo(x - a * 0.3, y - b * 0.3); } g.stroke();
+    sign(g, q.tape.world, x, y - 0.62, 0.2, C.world[q.tape.world]);
+  }
+  effects() {
+    const g = this.g;
+    this.fx = this.fx.filter((f) => this.now - f.at < (f.life || 0.6));
+    for (const f of this.fx) {
+      const p = (this.now - f.at) / (f.life || 0.6);
+      g.globalAlpha = 1 - p;
+      if (f.type === 'break') { g.strokeStyle = C.world[f.seat]; g.lineWidth = 0.06; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + noise(i) * 0.5, r = 0.25 + p * 0.9; g.moveTo(f.x + Math.cos(a) * r, f.y - 0.45 + Math.sin(a) * r); g.lineTo(f.x + Math.cos(a) * (r + 0.2), f.y - 0.45 + Math.sin(a) * (r + 0.2)); } g.stroke(); }
+      if (f.type === 'wave') { g.strokeStyle = C.world[f.seat]; g.lineWidth = 0.05; for (let i = 1; i <= 2; i++) { g.beginPath(); g.arc(f.x, f.y - 0.6, 0.35 + p * 0.5 * i, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(f.x, f.y - 0.6, 0.35 + p * 0.5 * i, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); } }
+      if (f.type === 'land' || f.type === 'back') { g.fillStyle = C.stoneTop; for (const q of [-1, 1]) { g.beginPath(); g.arc(f.x + q * (0.2 + p * 0.4), f.y - 0.05, 0.07 * (1 - p), 0, TAU); g.fill(); } }
+      if (f.type === 'real') { g.strokeStyle = '#fff'; g.lineWidth = 0.05; this.round(f.x - p * 0.25, f.y - p * 0.25, f.w + p * 0.5, 0.5 + p * 0.5, 0.15); g.stroke(); }
+      g.globalAlpha = 1;
+    }
+  }
+}
+return { sign, View };
+})();
+
+// ===== src/app/sound.js
+const m_app_sound_js = (() => {
+// All sound is made here from simple tones. Nothing is loaded. Every one of them also has something to see.
+class Sound {
+  constructor(settings) { this.s = settings; this.ctx = null; this.last = {}; this.beat = -1; }
+  // Call from a tap, click or key press: browsers only allow sound after one.
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return;
+        this.ctx = new A(); const out = this.ctx.createDynamicsCompressor(); out.connect(this.ctx.destination);
+        this.fx = this.ctx.createGain(); this.mu = this.ctx.createGain(); this.fx.connect(out); this.mu.connect(out); this.volume();
+        const n = this.ctx.sampleRate, b = this.ctx.createBuffer(1, n, n), d = b.getChannelData(0); let q = 1; for (let i = 0; i < n; i++) { q = (q * 16807) % 2147483647; d[i] = q / 1073741823 - 1; } this.noise = b;
+      }
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    } catch { this.ctx = null; }
+  }
+  volume() { if (this.ctx) { this.fx.gain.value = (this.s.sfx / 10) ** 2 * 0.9; this.mu.gain.value = (this.s.music / 10) ** 2 * 0.7; } }
+  quiet(on) { if (this.ctx) (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); }
+  tone(f, at, len, vol, type = 'sine', to = this.fx, slide = 0) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(to); o.start(t); o.stop(t + len + 0.02);
+  }
+  hiss(at, len, vol, from, to) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at;
+    s.buffer = this.noise; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f); f.connect(g); g.connect(this.fx); s.start(t, 0, len + 0.02);
+  }
+  play(name, seat = 0, soft = false) {
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.s.sfx) return;
+    if (c.currentTime - (this.last[name] ?? -1) < 0.07) return; this.last[name] = c.currentTime;
+    const v = soft ? 0.35 : 1, p = seat ? 1.335 : 1;
+    if (name === 'jump') this.tone(330 * p, 0, 0.14, 0.14 * v, 'triangle', this.fx, 520 * p);
+    else if (name === 'land') this.tone(120, 0, 0.09, 0.2 * v, 'sine', this.fx, 70);
+    else if (name === 'fall') this.tone(420 * p, 0, 0.45, 0.14, 'sine', this.fx, 90);
+    else if (name === 'back') this.tone(262 * p, 0, 0.16, 0.14, 'triangle', this.fx, 392 * p);
+    else if (name === 'wave') { this.tone(196 * p, 0, 0.16, 0.12 * v, 'square'); this.tone(247 * p, 0.13, 0.22, 0.12 * v, 'square'); }
+    else if (name === 'real') for (const [f, a, l] of [[1047, 0.2, 1.1], [1568, 0.12, 0.8], [2637, 0.06, 0.5], [4186, 0.025, 0.25]]) this.tone(f * p, 0, l, a);
+    else if (name === 'unreal') this.tone(784 * p, 0, 0.25, 0.07, 'sine', this.fx, 523 * p);
+    else if (name === 'break') { for (let i = 0; i < 5; i++) this.hiss(i * 0.035, 0.04, 0.5, 2400 - i * 300, 1800); this.tone(150, 0, 0.3, 0.16, 'sawtooth', this.fx, 60); }
+    else if (name === 'open') { this.tone(392, 0, 0.18, 0.16, 'triangle'); this.tone(587, 0.12, 0.3, 0.16, 'triangle'); }
+    else if (name === 'close') { this.tone(392, 0, 0.16, 0.13, 'triangle'); this.tone(262, 0.1, 0.25, 0.13, 'triangle'); }
+    else if (name === 'rewind') { this.hiss(0, 0.85, 0.28, 300, 3200); this.tone(110, 0, 0.9, 0.12, 'triangle', this.fx, 440); }
+    else if (name === 'short') { this.hiss(0, 0.42, 0.25, 400, 3200); this.tone(160, 0, 0.45, 0.1, 'triangle', this.fx, 440); }
+    else if (name === 'drop') this.tone(523, 0, 0.3, 0.14, 'triangle', this.fx, 131);
+    else if (name === 'won') [262, 330, 392, 523, 659, 784].forEach((f, i) => { this.tone(f, i * 0.09, 1.3 - i * 0.1, 0.15, 'triangle'); this.tone(f * 2, i * 0.09, 0.7, 0.04); });
+  }
+  // The soft tick under a loop. Each ghost adds its own quiet note, and the last three seconds tick twice as fast.
+  rhythm(step, ghosts) {
+    const every = step >= 420 ? 15 : 30, b = Math.floor(step / every);
+    if (b === this.beat) return; this.beat = b;
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.s.music) return;
+    const n = Math.floor(step / 30), chord = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]][Math.floor(n / 5) % 4];
+    this.tone(step >= 420 ? 1100 : 900, 0, 0.03, 0.07, 'square', this.mu);
+    if (n % 2 === 0) this.tone(chord[0] / 2, 0, 0.4, 0.16, 'triangle', this.mu);
+    for (let i = 0; i < ghosts; i++) if ((n + i) % 3 === 0) this.tone(chord[i % 3] * (1 + (i >> 1) % 2), 0.02 * i, 0.3, 0.07, i % 2 ? 'sine' : 'triangle', this.mu);
+    if (step === 420) this.tone(98, 0, 3, 0.07, 'sine', this.mu, 196);
+  }
+}
+return { Sound };
+})();
+
+// ===== src/app/hands.js
+const m_app_hands_js = (() => {
+// Keys, controllers and thumbs all become the same three things for a seat: direction, hop, use.
+const KEYS = [
+  { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], use: ['KeyS'] },
+  { left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ArrowUp'], use: ['ArrowDown'] },
+];
+const ALONE = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp', 'Space'], use: ['KeyS', 'ArrowDown'] };
+
+class Hands {
+  constructor() {
+    this.down = new Set(); this.tapped = new Set(); this.solo = false; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+    this.touch = [0, 1].map(() => ({ dir: 0, jump: false, use: false, jumpTap: false, useTap: false }));
+    this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = [];
+    addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (this.onKey?.(e)) { e.preventDefault(); return; } if (!e.repeat) { this.down.add(e.code); this.tapped.add(e.code); } });
+    addEventListener('keyup', (e) => this.down.delete(e.code));
+    addEventListener('blur', () => this.release());
+  }
+  // After a menu or a rewind: ignore buttons that are still held from before, until they are let go.
+  rest() { this.resting = true; }
+  setKind(k) { if (k !== this.kind) { this.kind = k; this.onKind?.(k); } }
+  release() { this.down.clear(); this.tapped.clear(); for (const t of this.touch) Object.assign(t, { dir: 0, jump: false, use: false, jumpTap: false, useTap: false }); }
+  // Once a frame: controllers. The first one is Sun, the second is Moon. Button presses also work the menus.
+  poll() {
+    let list = []; try { list = [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected); } catch { list = []; }
+    this.pads = list.slice(0, 2).map((p, i) => {
+      const b = (n) => !!p.buttons[n]?.pressed, x = Math.abs(p.axes[0] || 0) > 0.35 ? Math.sign(p.axes[0]) : 0, y = Math.abs(p.axes[1] || 0) > 0.6 ? Math.sign(p.axes[1]) : 0;
+      const now = { dir: b(14) ? -1 : b(15) ? 1 : x, y: b(12) ? -1 : b(13) ? 1 : y, jump: b(0), use: b(2) || b(1) || b(3), start: b(9), swap: b(4) || b(5), any: p.buttons.some((q) => q.pressed) };
+      const was = this.padWas[i] || {}; this.padWas[i] = now;
+      for (const k of ['jump', 'use', 'start', 'swap']) if (now[k] && !was[k]) this.onPad?.(k, i);
+      if (now.y && now.y !== was.y) this.onPad?.(now.y < 0 ? 'up' : 'down', i);
+      if (now.dir && now.dir !== was.dir) this.onPad?.(now.dir < 0 ? 'left' : 'right', i);
+      return now;
+    });
+    this.padWas.length = this.pads.length;
+  }
+  // Once a step. A key tapped and let go between two steps still counts.
+  read(seat) {
+    const k = this.solo ? ALONE : KEYS[seat], on = (names) => names.some((n) => this.down.has(n) || this.tapped.has(n));
+    const t = this.touch[this.solo ? 0 : seat], pads = this.solo ? this.pads : [this.pads[seat]].filter(Boolean);
+    let dir = (on(k.right) ? 1 : 0) - (on(k.left) ? 1 : 0) || t.dir; for (const p of pads) dir = dir || p.dir;
+    const all = { dir, jump: on(k.jump) || t.jump || t.jumpTap || pads.some((p) => p.jump), use: on(k.use) || t.use || t.useTap || pads.some((p) => p.use) };
+    if (this.resting && seat === 0) this.restUse = [true, true];
+    if (seat === 0) this.resting = false;
+    if (this.restUse?.[seat]) { if (all.jump || all.use) return { ...all, jump: false, use: false }; this.restUse[seat] = false; }
+    return all;
+  }
+  stepped() { this.tapped.clear(); for (const t of this.touch) t.jumpTap = t.useTap = false; }
+
+  // A thumb stick that starts wherever the thumb lands, and stays there.
+  stick(el, seat) {
+    const knob = el.querySelector('i'), t = this.touch[seat]; let id = null, x0 = 0;
+    const show = (x, dx) => { const r = el.getBoundingClientRect(); knob.style.left = `${Math.max(28, Math.min(r.width - 28, x + dx))}px`; };
+    el.addEventListener('pointerdown', (e) => {
+      if (id !== null) return; e.preventDefault(); this.setKind('touch'); id = e.pointerId; try { el.setPointerCapture(id); } catch { /* the finger is already gone */ }
+      const r = el.getBoundingClientRect(); x0 = e.clientX; show(e.clientX - r.left, 0);
+      // landing well to one side already means that way, so a tap on an arrow works too
+      const side = (e.clientX - r.left) / r.width; t.dir = side < 0.3 ? -1 : side > 0.7 ? 1 : 0; if (t.dir) x0 = e.clientX - t.dir * 20;
+    });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const r = el.getBoundingClientRect(), dx = e.clientX - x0; t.dir = dx > 9 ? 1 : dx < -9 ? -1 : 0; show(e.clientX - r.left, 0); if (Math.abs(dx) > 44) x0 = e.clientX - Math.sign(dx) * 44; });
+    const up = (e) => { if (e.pointerId !== id) return; id = null; t.dir = 0; knob.style.left = '50%'; };
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, up);
+  }
+  button(el, seat, name) {
+    const t = this.touch[seat], ids = new Set();
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); this.setKind('touch'); ids.add(e.pointerId); try { el.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } t[name] = t[`${name}Tap`] = true; el.classList.add('down'); });
+    const up = (e) => { ids.delete(e.pointerId); if (!ids.size) { t[name] = false; el.classList.remove('down'); } };
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, up);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+}
+return { Hands };
+})();
+
+// ===== src/app/store.js
+const m_app_store_js = (() => {
+// Settings and stars, kept in this browser only. Works without storage too.
+const KEY = 'fractured-time', VERSION = 1;
+const fresh = () => ({ v: VERSION, music: 5, sfx: 7, calm: null, stars: {} });
+const level = (v, d) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : d);
+function load() {
+  const f = fresh();
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s || s.v !== VERSION) return f;
+    f.music = level(s.music, f.music); f.sfx = level(s.sfx, f.sfx); f.calm = typeof s.calm === 'boolean' ? s.calm : null;
+    if (s.stars && typeof s.stars === 'object') for (const [k, v] of Object.entries(s.stars)) if (v === 1 || v === 2) f.stars[k] = v;
+  } catch { /* private window or a broken save: start fresh */ }
+  return f;
+}
+function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* nothing to do, the game plays on */ } }
+return { load, save };
+})();
+
+// ===== src/app/main.js
+const m_app_main_js = (() => {
+// Joins the rules to the screen, the sound and the players' hands. Screens: home, rooms, settings, play, paused, end.
+const { U, T } = m_rules_tuning_js;
+const { LEVELS } = m_rules_levels_js;
+const { Game } = m_rules_game_js;
+const { follower } = m_rules_follower_js;
+const { View } = m_app_draw_js;
+const { Sound } = m_app_sound_js;
+const { Hands } = m_app_hands_js;
+const { NAME, C } = m_app_colors_js;
+const { load, save } = m_app_store_js;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const svg = (paths, size = 24) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `0 0 ${size} ${size}`); s.setAttribute('aria-hidden', 'true'); for (const a of paths) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); for (const [k, v] of Object.entries(a)) p.setAttribute(k, v); s.append(p); } return s; };
+const sunPaths = [{ d: 'M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z', fill: C.world[0] }, { d: 'M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6M18 18l1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8', stroke: C.world[0], 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none' }];
+const moonPaths = [{ d: 'M18.5 17.5A10 10 0 1 1 15 2.6a8 8 0 1 0 3.5 14.9Z', fill: C.world[1] }];
+const signSvg = (w) => svg(w ? moonPaths : sunPaths);
+
+const store = load(), view = new View($('view')), sound = new Sound(store), hands = new Hands();
+const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = () => store.calm ?? calmMedia.matches;
+
+let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, newsLeft = 0, seats = [];
+
+// ---------- screens
+const SCREENS = ['home', 'rooms', 'settings', 'paused', 'end', 'oops'];
+function show(name) {
+  screen = name;
+  for (const s of SCREENS) $(s).hidden = s !== name;
+  $('play').hidden = !(name === 'play' || name === 'paused' || name === 'end' || (name === 'settings' && from === 'paused'));
+  hands.release(); hands.rest();
+  if (name === 'play') document.activeElement?.blur?.(); else if (hands.kind !== 'touch' && last) $(name).querySelector('button.main, button')?.focus({ preventScroll: true });
+}
+function start(i, m) {
+  index = i; mode = m; game = new Game(LEVELS[i], m); hands.solo = m === 'solo'; view.reset(); owed = wonFor = idle = 0; sound.beat = -1;
+  $('roomName').textContent = LEVELS[i].name; buildHands(); show('play'); freezeNews();
+}
+function goHome() { game = null; view.reset(); newDemo(); show('home'); }
+function pause() { if (screen === 'play' && game.phase !== 'won') show('paused'); }
+function openSettings(back) {
+  from = back; $('music').value = store.music; $('sfx').value = store.sfx; $('calm').checked = calm();
+  const k = $('keys'); k.replaceChildren();
+  for (const [who, text] of [['Sun', 'A and D walk, W hops, S is Use'], ['Moon', 'Left and right arrows walk, up hops, down is Use'], ['Just me', 'either set, and Q changes who you are'], ['Controller', 'stick walks, A hops, X is Use, LB changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
+  show('settings');
+}
+function openRooms() {
+  const list = $('roomList'); list.replaceChildren();
+  LEVELS.forEach((l, i) => [['two', 'Two players'], ['solo', 'Just me']].forEach(([m, label]) => {
+    const b = el('button'), got = store.stars[`${l.id}-${m}`] || 0; b.type = 'button'; b.append(l.name, el('small', '', `${label}, ${got === 2 ? 'two stars' : got === 1 ? 'one star' : 'not finished yet'}`));
+    b.onclick = () => start(i, m); list.append(b);
+  }));
+  show('rooms');
+}
+function back() {
+  if (screen === 'rooms') show('home'); else if (screen === 'settings') show(from === 'paused' ? 'paused' : 'home');
+  else if (screen === 'paused') show('play'); else if (screen === 'play') pause(); else if (screen === 'end') goHome();
+}
+const star = (on) => svg([{ d: 'M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z', fill: on ? C.ink : 'none', stroke: on ? C.ink : C.stoneTop, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }]);
+function showEnd() {
+  const r = game.result, id = `${LEVELS[index].id}-${mode}`, lastRoom = index === LEVELS.length - 1;
+  store.stars[id] = Math.max(store.stars[id] || 0, r.stars); save(store);
+  $('stars').replaceChildren(star(true), star(r.stars > 1)); $('stars').setAttribute('aria-label', r.stars > 1 ? 'Two stars of two' : 'One star of two');
+  $('score').textContent = r.stars > 1 ? `Home in ${r.used} loops, the fewest possible.${r.tries > r.used ? ` It took ${r.tries} tries, and tries are free.` : ''}` : `Home in ${r.used} loops. The fewest possible is ${r.par}.`;
+  $('next').textContent = lastRoom ? 'Home' : 'Next room'; $('endHome').hidden = lastRoom;
+  show('end');
+}
+
+// ---------- the strip under the field: one card, and on a touch screen one set of controls, for each pair of hands
+function buildHands() {
+  const box = $('hands'); box.replaceChildren(); seats = [];
+  box.classList.toggle('touch', hands.kind === 'touch');
+  for (const s of mode === 'solo' ? [0] : [0, 1]) {
+    const h = el('div', `hand s${s}${mode === 'solo' ? ' only' : ''}`), card = el('div', 'card'), slots = [];
+    for (const w of mode === 'solo' ? [0, 1] : [s]) {
+      const who = el('span', 'who'); who.style.color = C.world[w]; who.append(signSvg(w), NAME[w]);
+      const row = el('span', 'slots'); row.style.setProperty('--c', C.world[w]); const spots = Array.from({ length: T.GHOSTS_EACH }, () => { const q = el('span'); row.append(q); return q; });
+      row.setAttribute('aria-label', `${NAME[w]}’s ghosts`); card.append(who, row); slots.push({ w, spots });
+    }
+    const redo = el('button', 'redo'); redo.type = 'button'; const fill = el('i'); redo.append(fill, el('b', '', mode === 'solo' ? 'Undo last' : 'Redo mine')); redo.onclick = () => { if (screen === 'play' && game.dropNewest(s)) after(); }; card.append(redo);
+    let swap = null; if (mode === 'solo') { swap = el('button', 'swap'); swap.type = 'button'; swap.onclick = swapSeat; card.append(swap); }
+    h.append(card);
+    if (hands.kind !== 'touch') {
+      const pad = hands.pads[s] || (mode === 'solo' && hands.pads[0]);
+      h.append(el('div', 'keys', pad ? 'Stick walks, A hops, X is Use (hold it here to redo)' : mode === 'solo' ? 'Arrows or A D walk, W hops, S is Use, Q changes who you are' : s ? '← → walk, ↑ hops, ↓ is Use (hold it here to redo)' : 'A D walk, W hops, S is Use (hold it here to redo)'));
+    } else {
+      const pad = el('div', 'pad'), stick = el('div', 'stick'), btns = el('div', 'btns'), use = el('button', 'use', 'Use'), jump = el('button', 'jump', 'Jump');
+      stick.append(el('i')); stick.setAttribute('aria-label', 'Walk'); use.type = jump.type = 'button'; btns.append(use, jump);
+      pad.append(...(s ? [btns, stick] : [stick, btns])); hands.stick(stick, s); hands.button(use, s, 'use'); hands.button(jump, s, 'jump'); h.append(pad);
+    }
+    box.append(h); seats.push({ s, h, slots, redo, fill, swap });
+  }
+  refreshHands();
+}
+function refreshHands() {
+  $('loopNo').textContent = `Loop ${game.number}`;
+  $('hands').classList.toggle('running', game.phase !== 'freeze');
+  for (const q of seats) {
+    for (const { w, spots } of q.slots) { const mine = game.ghostsOf(w); spots.forEach((e, i) => { e.textContent = mine[i] ? mine[i].loop : ''; e.className = mine[i] ? 'on' : ''; }); }
+    q.redo.disabled = !(mode === 'solo' ? game.tapes.length : game.ghostsOf(q.s).length); q.redo.style.opacity = q.redo.disabled ? 0.4 : 1;
+    if (q.swap) { q.h.style.setProperty('--c', C.world[game.seat]); q.swap.replaceChildren(signSvg(1 - game.seat), `Be ${NAME[1 - game.seat]}`); }
+  }
+}
+function swapSeat() { if (screen === 'play' && game.chooseSeat(1 - game.seat)) after(); }
+const after = () => { react(); refreshHands(); freezeNews(); };
+
+// ---------- one line of news, always beside the field and never on it
+function say(text, seconds = 0) { if ($('news').textContent !== text) $('news').textContent = text; newsLeft = seconds; }
+function freezeNews() {
+  const l = LEVELS[index], n = game.number, me = NAME[game.seat], full = game.seats.filter((s) => game.full(s));
+  if (full.length) return say(full.length === 2 ? 'You both have 3 ghosts, the most. Redo one, or your next run won’t leave a ghost.' : `${NAME[full[0]]} has 3 ghosts, the most. Redo one, or the next run won’t leave a ghost.`);
+  if (n === 1 && !game.tapes.length) return say(mode === 'solo' ? `${l.goal} You’re ${me} first. The clock starts when you move.` : `${l.goal} The clock starts when somebody moves.`);
+  if (n >= 4) return say(mode === 'solo' ? l.soloHint : l.hint);
+  if (!game.tapes.length) return say('Time is stopped. Take as long as you like.');
+  if (mode === 'solo') return say(n === 2 ? `Now you’re ${me}. Your ghost will do exactly what you just did.` : `You’re ${me}. Time is stopped, so take as long as you like.`);
+  return say(n === 2 ? 'Those are your ghosts. They’ll do exactly what you just did.' : 'Time is stopped. Plan the next ten seconds.');
+}
+
+// ---------- what just happened, as sound, picture and words
+function react() {
+  for (const e of game.takeEvents()) {
+    const room = game.room;
+    if (['jump', 'land', 'fall', 'back', 'wave', 'break'].includes(e.type)) { sound.play(e.type, e.seat, e.ghost); view.puff(e.type, e.x, e.y, { seat: e.seat }); }
+    if (e.type === 'real' || e.type === 'unreal') { const p = room.pieces[e.piece]; sound.play(e.type, p.owner); if (e.type === 'real') view.puff('real', p.x0 * U, p.y0 * U, { w: p.x1 - p.x0 + 1 }); }
+    if (e.type === 'open' || e.type === 'close') sound.play(e.type);
+    if (e.type === 'fall') { const p = room.pieces.find((q) => e.x >= (q.x0 - 0.5) * U && e.x <= (q.x1 + 1.5) * U); if (p && p.owner !== e.seat) say(`That bridge is real only for ${NAME[p.owner]}.`, 3.5); }
+    if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${e.why === 'gate' ? 'the gate was shut' : 'its floor wasn’t there'}.`, 5);
+    if (e.type === 'go') { say(''); idle = 0; sound.beat = -1; refreshHands(); }
+    if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }
+    if (e.type === 'freeze') { view.reset(); hands.rest(); refreshHands(); freezeNews(); lit(); }
+    if (e.type === 'drop') { sound.play('drop'); refreshHands(); freezeNews(); }
+    if (e.type === 'won') { sound.play('won'); say(''); wonFor = 0; }
+  }
+}
+// Ghosts that start the next loop on their own bridge light it at once, before anybody moves.
+function lit() { game.loop.real.forEach((r, i) => { if (!r) return; const p = game.room.pieces[i]; sound.play('real', p.owner); view.puff('real', p.x0 * U, p.y0 * U, { w: p.x1 - p.x0 + 1, life: 0.9 }); }); }
+function playStep() {
+  const inputs = mode === 'solo' ? [hands.read(0)] : [hands.read(0), hands.read(1)];
+  hands.stepped();
+  for (let n = game.fast ? T.FAST : 1; n > 0; n--) game.tick(inputs);
+  react();
+  if (game.phase === 'run') {
+    sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
+    idle = inputs.some((i) => i.dir || i.jump || i.use) ? 0 : idle + 1;
+    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold Use to speed up.' : 'Nothing left to do? Hold Use together to speed up.', 3);
+  }
+  if (newsLeft > 0 && (newsLeft -= 1 / 60) <= 0) say('');
+  if (game.phase === 'won' && ++wonFor === 110) showEnd();
+}
+
+// ---------- the home screen plays Trade by itself, so the rule is there before anybody reads it
+function newDemo() { demo = { game: new Game(LEVELS[0]), wait: 0, bots: null }; }
+function demoStep() {
+  const g = demo.game; demo.wait++;
+  let inp = [{ dir: 0 }, { dir: 0 }];
+  if (g.phase === 'freeze') { demo.bots = LEVELS[0].plan[g.number - 1]?.map((p) => follower(p.replace('w10', 'w1'))); if (demo.wait > 50) inp = [{ dir: 0, jump: true }, { dir: 0 }]; }
+  if (g.phase === 'run') inp = g.loop.live.map((b, i) => demo.bots[i](b, g.loop.t));
+  const was = g.phase; g.tick(inp); g.takeEvents(); if (g.phase !== was) demo.wait = 0;
+  if (g.phase === 'run' && g.number === 1 && g.loop.t > 60) { g.tick(inp); g.tick(inp); g.takeEvents(); }
+  if (g.phase === 'won' && demo.wait > 170) newDemo();
+}
+
+// ---------- the clock of the whole thing
+function frame(now) {
+  requestAnimationFrame(frame);
+  try {
+    const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+    hands.poll(); view.calm = calm();
+    const live = screen === 'play' || screen === 'end', run = live || screen === 'home' || screen === 'rooms' || (screen === 'settings' && from === 'home');
+    if (run) { owed = Math.min(owed + dt * T.STEPS_PER_SECOND, 8); while (owed >= 1) { owed--; if (screen === 'play') playStep(); else if (!live && !view.calm) demoStep(); } }
+    const g = game || demo.game;
+    if (game) { view.draw(g, $('field').getBoundingClientRect(), owed, dt, { follow: mode === 'solo' }); hud(); }
+    else { const b = $('home').lastElementChild.getBoundingClientRect(), top = screen === 'home' ? b.bottom + 4 : innerHeight * 0.45; view.draw(g, { left: 12, top, width: innerWidth - 24, height: Math.max(90, innerHeight - top - 8) }, owed, dt, { still: true }); }
+  } catch (e) { broke(e); }
+}
+let secsShown = '';
+function hud() {
+  const t = game.phase === 'rewind' ? T.LOOP * game.rewindLeft / game.rewindLength : game.loop.t, left = (T.LOOP - t) / T.STEPS_PER_SECOND, text = game.phase === 'run' && left < 3 ? left.toFixed(1) : String(Math.ceil(left));
+  const label = game.fast ? `${text} ▸▸` : text; if (label !== secsShown) $('secs').textContent = secsShown = label;
+  $('bar').firstElementChild.style.transform = `scaleX(${left / 10})`;
+  for (const q of seats) q.fill.style.transform = `scaleX(${game.phase === 'freeze' ? game.redo[mode === 'solo' ? game.seat : q.s] / T.REDO_HOLD : 0})`;
+}
+function broke(e) { if (screen === 'oops') return; console.error(e); $('oopsText').textContent = `Your stars are safe. What went wrong: ${e?.message || e}`; show('oops'); }
+
+// ---------- wiring
+$('play2').onclick = () => start(0, 'two'); $('play1').onclick = () => start(0, 'solo');
+$('roomsBtn').onclick = openRooms; $('setBtn').onclick = () => openSettings('home');
+for (const b of document.querySelectorAll('.back')) b.onclick = back;
+$('pauseBtn').onclick = pause; $('resume').onclick = () => show('play'); $('restart').onclick = () => start(index, mode); $('pauseSet').onclick = () => openSettings('paused'); $('quit').onclick = goHome;
+$('next').onclick = () => (index === LEVELS.length - 1 ? goHome() : start(index + 1, mode)); $('again').onclick = () => start(index, mode); $('endHome').onclick = goHome;
+$('reload').onclick = () => { game = null; goHome(); };
+for (const n of ['music', 'sfx']) $(n).oninput = () => { store[n] = +$(n).value; save(store); sound.volume(); if (n === 'sfx') sound.play('real'); };
+$('calm').onchange = () => { store.calm = $('calm').checked; save(store); };
+for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, () => sound.unlock(), { passive: true });
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hands.setKind('touch'); }, true);
+hands.onKind = () => { if (game) buildHands(); };
+hands.onKey = (e) => {
+  if (e.code === 'Escape' || (e.code === 'KeyP' && (screen === 'play' || screen === 'paused'))) { if (!e.repeat) back(); return true; }
+  if (screen !== 'play') return false;
+  hands.setKind('keys');
+  if (e.code === 'KeyQ' && !e.repeat) { swapSeat(); return true; }
+  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  return false;
+};
+hands.onPad = (what) => {
+  sound.unlock();
+  if (screen === 'play') { if (hands.kind !== 'keys') hands.setKind('keys'); if (what === 'start') pause(); if (what === 'swap') swapSeat(); return; }
+  if (what === 'start' && screen === 'paused') return back();
+  const all = [...$(screen).querySelectorAll('button, input')].filter((b) => b.offsetParent !== null), i = all.indexOf(document.activeElement), a = all[i];
+  if (what === 'use') return back();
+  if (what === 'jump') return (a || all[0])?.click();
+  if (a?.type === 'range' && (what === 'left' || what === 'right')) { a.value = +a.value + (what === 'left' ? -1 : 1); a.dispatchEvent(new Event('input')); return; }
+  all[(i + (what === 'up' || what === 'left' ? -1 : 1) + all.length) % all.length]?.focus();
+};
+for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n, () => { hands.poll(); if (n === 'gamepaddisconnected') pause(); if (game) buildHands(); });
+const hide = () => { pause(); hands.release(); sound.quiet(true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else { last = performance.now(); sound.quiet(false); } });
+addEventListener('pagehide', hide);
+addEventListener('error', (e) => { if (e.error) console.error('caught', e.error); });
+addEventListener('unhandledrejection', (e) => console.error('caught', e.reason));
+for (const n of ['gesturestart', 'dblclick']) addEventListener(n, (e) => e.preventDefault(), { passive: false });
+
+globalThis.fracturedTime = { get game() { return game; }, get screen() { return screen; }, view, hands, LEVELS }; // for the tests and bug reports
+newDemo(); show('home'); requestAnimationFrame(frame);
+return {  };
+})();
+</script>
+</body>
+</html>

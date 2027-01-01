@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fractured Time prototype</title>
+<meta name="claude:search" content="A playable prototype of a co-op puzzle platformer with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at night, and the ghosts of their earlier runs make those pieces real for everyone. Two short rooms, for two people on one screen or one person alone, with keyboard, controllers or touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#141a2b">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="view" aria-label="The room"></canvas>
+
+<main id="play" hidden>
+  <header id="top">
+    <div id="where"><b id="roomName"></b><span id="loopNo"></span></div>
+    <div id="clock" role="timer"><span id="secs">10</span><div id="bar"><i></i></div></div>
+    <button id="pauseBtn" type="button" aria-label="Pause"><i></i><i></i></button>
+  </header>
+  <div id="field"></div>
+  <p id="news" aria-live="polite"></p>
+  <footer id="hands"></footer>
+</main>
+
+<section id="home" class="screen">
+  <h1 aria-label="Fractured Time"><span aria-hidden="true">Fractured Time</span><span aria-hidden="true">Fractured Time</span></h1>
+  <p class="lead">You can only touch your own world. Your ghost makes it real for everyone.</p>
+  <div class="row">
+    <button id="play2" class="main" type="button">Two players</button>
+    <button id="play1" type="button">Just me</button>
+  </div>
+  <div class="row small">
+    <button id="roomsBtn" type="button">Rooms</button>
+    <button id="setBtn" type="button">Settings</button>
+  </div>
+</section>
+
+<section id="rooms" class="screen panel" hidden>
+  <h2>Rooms</h2>
+  <div id="roomList"></div>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="settings" class="screen panel" hidden>
+  <h2>Settings</h2>
+  <label>Rhythm <input id="music" type="range" min="0" max="10" step="1"></label>
+  <label>Sounds <input id="sfx" type="range" min="0" max="10" step="1"></label>
+  <label class="check"><input id="calm" type="checkbox"> Reduce motion</label>
+  <div id="keys"></div>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="paused" class="screen panel" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="main" type="button">Resume</button>
+  <button id="restart" type="button">Restart room</button>
+  <button id="pauseSet" type="button">Settings</button>
+  <button id="quit" type="button">Quit to home</button>
+</section>
+
+<section id="end" class="screen panel" hidden>
+  <h2 id="endTitle">Everyone’s home</h2>
+  <p id="stars" role="img"></p>
+  <p id="score"></p>
+  <button id="next" class="main" type="button">Next room</button>
+  <div class="row">
+    <button id="again" type="button">Again</button>
+    <button id="endHome" type="button">Home</button>
+  </div>
+</section>
+
+<section id="oops" class="screen panel" hidden>
+  <h2>Something broke</h2>
+  <p id="oopsText"></p>
+  <button id="reload" class="main" type="button">Start again</button>
+</section>
+<script type="module" src="src/app/main.js"></script>
+</body>
+</html>

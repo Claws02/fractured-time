@@ -1,26 +1,24 @@
 # Status
 
-**Jan 1, 2027. Stages 1 to 5 of the plan are built: two rooms, two players, ready to try with people.**
+**Jan 1, 2027. The 3D version is built: eight rooms, two people or one, on the same private page.** The flat version is commit `69ff960`.
 
 ## Proven here, by running it
-- The same buttons give the same path, 1,000 runs in a row, and the kept buttons replay to the same tape.
-- 2,000 loops of random players: nobody in a wall, no ghost breaks by itself, every tape is 600 steps, the room resets exactly.
-- Both written plans get home in 2 loops, also with everybody a third of a second late. Alone it takes 3.
-- Fewest loops, by trying every button at every step from everywhere a body can get to: 2 for two people, 3 alone, in both rooms.
-- Without sharing, the plans fail. Running straight home, standing still and hopping never win. Random mashing won 1 round of 400.
-- In a real Chromium: both rooms finished with key presses and with touches, phone sideways and upright, plus pause, redo, a breaking ghost, two thumbs at once and pretend controllers.
+- Every room can be finished: 16 written plans (two people, and alone) get everybody home with no ghost broken. For two people also with everybody a fifth of a second late.
+- Nobody can do it in fewer loops than the game says, by trying everything in a version that is easier than the real game (no ten-second limit, ghosts never break). Impossible there means impossible here. One exception, Quarter Turn for two: the search is replaced by a sum, see `levels.js`.
+- The same buttons give the same path, 300 runs in a row. 2,000 loops of random players: nobody stuck in a wall, and no ghost ever breaks unless somebody did something new.
+- Simple players who don't know the trick: nobody wins in one loop. Trade falls to somebody who waits a while and goes home (74 of 100 within eight loops), the later rooms almost never.
+- In a real Chromium: all eight rooms finished with key presses by two and by one, and with touches on a phone, upright and sideways. Also pause, redo, a breaking ghost, two thumbs at once, pretend controllers, a locked-down frame.
 
 ## Not proven
-- Whether it's fun, and whether strangers get it in a minute. That needs people.
-- Real phones (Safari most of all), real controllers, a TV, and how it sounds.
+- Whether it's fun, and whether each room teaches its idea without words. That needs people.
+- Real phones (Safari most of all), speed on a real phone (75 draw calls and 7,000 triangles here, which is little), real controllers, a TV, how it sounds.
 
 ## Next
-1. Caleb's five-minute try.
-2. Five pairs who don't know it. Go on if four of five can explain the ghost rule after Trade and four of five ask for another room.
-3. Only then stage 6 (joining and leaving) and stage 8 tried early for an hour (phones).
+1. Caleb plays all eight and says which room confused him and which was too easy.
+2. Somebody who doesn't know it plays the first three while he watches.
+3. Then more rooms with the same pieces, stairs and dropping to a lower floor (both work, no room uses them as its idea yet), then phones as controllers.
 
-## Worth watching in the test
-- Does anybody read the line under the field?
-- Do people hit the limit of three ghosts before they use *Redo mine*?
-- Does somebody always start the clock too early?
-- Is Jump ever needed? No room asks for it yet.
+## Worth watching
+- Does anybody look for a jump?
+- Does the lift in *Going Up* leave without people?
+- Is *Night Shift* the jump in difficulty it looks like?

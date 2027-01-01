@@ -54,7 +54,7 @@ function figure(world, ghost) {
 export class View {
   constructor(canvas) {
     this.canvas = canvas; this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.pull = 0; this.key = ''; this.fx = [];
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.pull = 0; this.key = ''; this.fx = []; this.every = 1; this.frames = 0;
     this.scene.background = paint(16, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); C.sky.forEach((c, i) => q.addColorStop(i / (C.sky.length - 1), c)); g.fillStyle = q; g.fillRect(0, 0, w, h); }); this.sky = new THREE.HemisphereLight('#cfd8ff', '#4a4f80', 1.5); this.sun = new THREE.DirectionalLight('#fff1d8', 2.1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.scene.add(this.sky, this.sun, this.sun.target);
     const pos = []; for (let i = 0; i < 220; i++) pos.push((noise(i) - 0.5) * 120, -14 - noise(i + 300) * 26, (noise(i + 600) - 0.5) * 110); const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: C.ink, size: 2.2, sizeAttenuation: false, transparent: true })); this.scene.add(this.stars);
     this.signs = [0, 1].map((w) => signPicture(w, C.world[w])); this.darkSigns = [0, 1].map((w) => signPicture(w, '#141a2b'));
@@ -174,7 +174,7 @@ export class View {
     });
     this.routes(game, freeze && !opt.still);
     this.effects();
-    this.r.render(this.scene, this.cam);
+    if (this.frames++ % this.every === 0) this.r.render(this.scene, this.cam); // the browser tests draw fewer pictures, their computer has no graphics chip
   }
   label(s, x, y, z) { const h = Math.max(0.36, 17 / this.px) * s.userData.size; s.scale.set(h * s.userData.w, h, 1); s.position.set(x, y, z); s.visible = true; }
   stand(f, p, vx, vz, ground, dt, happy) {

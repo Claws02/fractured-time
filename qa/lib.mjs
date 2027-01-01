@@ -14,5 +14,9 @@ export async function open() {
 export async function page(browser, url, width, height, touch = false, more = {}) {
   const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch, ...more }), p = await c.newPage(), errors = [];
   p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await p.goto(url); await p.waitForTimeout(300); p.errors = errors; return p;
+  await p.goto(url); await p.waitForTimeout(300); 
+  // Without a graphics chip every picture takes a tenth of a second, so the room is only drawn when a screenshot is taken.
+  const draw = (n) => p.evaluate((k) => { if (globalThis.fracturedTime) fracturedTime.view.every = k; }, n), shoot = p.screenshot.bind(p); await draw(1e9);
+  p.screenshot = async (o) => { await draw(1); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); const s = await shoot(o); await draw(1e9); return s; };
+  p.errors = errors; return p;
 }

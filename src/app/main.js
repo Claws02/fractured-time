@@ -20,7 +20,7 @@ const store = load(), view = new View($('view')), sound = new Sound(store), hand
 const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => store.calm ?? calmMedia.matches;
 
-let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, seats = [];
+let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, skipSaid = false, skipTold = 0, seats = [];
 
 // ---------- screens
 const SCREENS = ['home', 'rooms', 'settings', 'paused', 'end', 'oops'];
@@ -46,8 +46,7 @@ function openSettings(back) {
 function openRooms() {
   const list = $('roomList'); list.replaceChildren();
   LEVELS.forEach((l, i) => {
-    const b = el('button'), two = store.stars[`${l.id}-two`] || 0, one = store.stars[`${l.id}-solo`] || 0; b.type = 'button';
-    const marks = el('span', 'marks'); for (const [n, label] of [[two, 'Two players'], [one, 'Just me']]) { const m = el('small', '', label); m.append(star(n > 0), star(n > 1)); m.setAttribute('aria-label', `${label}: ${n} of 2 stars`); marks.append(m); }
+    const b = el('button'), n = store.stars[`${l.id}-${mode}`] || 0, marks = el('span', 'marks'); b.type = 'button'; marks.append(star(n > 0), star(n > 1)); b.setAttribute('aria-label', `${i + 1}. ${l.name}, ${n} of 2 stars`);
     b.append(el('b', '', `${i + 1}. ${l.name}`), marks); b.onclick = () => start(i, mode); list.append(b);
   });
   for (const [id, m] of [['asTwo', 'two'], ['asOne', 'solo']]) { $(id).classList.toggle('main', mode === m); $(id).setAttribute('aria-pressed', String(mode === m)); }
@@ -130,7 +129,7 @@ function react() {
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
     if (e.type === 'chalk') say(`That bridge is only there for ${NAME[1 - e.seat]}.`, 3.5);
     if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${{ gate: 'the gate was shut', wall: 'the lift was in its way', floor: 'its floor wasn’t there' }[e.why]}.`, 5);
-    if (e.type === 'go') { say(''); idle = 0; sound.beat = -1; refreshHands(); }
+    if (e.type === 'go') { say(''); skipSaid = skipTold >= 4; idle = 0; sound.beat = -1; refreshHands(); }
     if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }
     if (e.type === 'freeze') { view.reset(); hands.rest(); refreshHands(); freezeNews(); lit(); }
     if (e.type === 'drop') { sound.play('drop'); refreshHands(); freezeNews(); }
@@ -148,7 +147,7 @@ function playStep() {
     if (mode === 'two' && inputs[0].fast !== inputs[1].fast && !game.fast) { if (++alone === 20) say(`${NAME[inputs[0].fast ? 1 : 0]}, hold ▸▸ too to skip ahead.`, 2.5); } else alone = 0;
     sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
     idle = inputs.some((i) => i.x || i.z || i.fast) ? 0 : idle + 1;
-    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3);
+    if (idle >= 150 && game.loop.t < 480 && newsLeft <= 0 && !skipSaid) { skipSaid = true; skipTold++; say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3); }
   }
   if (newsLeft > 0 && (newsLeft -= 1 / 60) <= 0) say('');
   if (game.phase === 'won' && ++wonFor === 110) showEnd();

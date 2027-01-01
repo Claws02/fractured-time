@@ -1,8 +1,8 @@
 {
   "name": "fractured-time",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Co-op time-loop puzzle prototype. No dependencies.",
+  "description": "Co-op time-loop puzzle game in 3D. Private prototype.",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",

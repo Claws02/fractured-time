@@ -14,7 +14,7 @@ const ways = {
   'stands on a random spot, then walks home': (r, g, s) => { const all = []; g.room.cells.forEach((c, i) => { if (c.length) all.push([i % g.room.W, Math.floor(i / g.room.W)]); }); const [x, z] = all[Math.floor(r() * all.length)], f = follower(g.room, s, `g${x},${z} w${(r() * 9).toFixed(1)} ${door(g, s)}`); return (q, _, b) => f(b, q.loop.t); },
 };
 let bad = 0;
-for (const level of LEVELS) {
+for (const level of LEVELS.filter((l) => process.argv.length < 3 || process.argv.includes(l.id))) {
   console.log(`\n${level.name}, 100 rounds of up to 8 loops each`);
   for (const [name, make] of Object.entries(ways)) {
     let wins = 0, first = 0; const loops = [];

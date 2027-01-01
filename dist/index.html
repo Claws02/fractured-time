@@ -5,9 +5,9 @@
 <title>Fractured Time prototype</title>
 <meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. Eight small rooms that bring in one idea at a time, for two people on one screen or one person alone, with keyboard, controllers or touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#141a2b">
+<meta name="theme-color" content="#25244f">
 <style>
-:root{--bg:#141a2b;--panel:#1b2338;--line:#6a6fa0;--ink:#eef1fb;--quiet:#c3cbe6;--sun:#ffb52e;--moon:#6f9bff;--green:#57e39a;
+:root{--bg:#1a1838;--panel:#211f45;--line:#6a6fa0;--ink:#eef1fb;--quiet:#c3cbe6;--sun:#ffb52e;--moon:#86abff;--green:#57e39a;
   --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -95,7 +95,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 #roomList{max-width:760px}
 #roomList button{flex:1 1 300px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:8px 14px}
 #roomList b{font-size:17px}
-.marks{display:flex;gap:12px}.marks small{display:flex;align-items:center;gap:2px;font-size:0}.marks svg{width:20px;height:20px}
+.marks{display:flex;gap:4px;flex:none}.marks svg{width:24px;height:24px}
 #rooms>.row{width:min(340px,100%)}
 @media (max-width:700px),(max-height:430px){#top{min-height:44px}#news{font-size:16px;min-height:26px;padding:0 4px}.card{gap:6px}}
 .hand.only{max-width:none}
@@ -115,9 +115,10 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 }
 @media (orientation:portrait) and (max-width:620px){
   #news{min-height:44px}
+  #top{grid-template-columns:1fr minmax(96px,28%) 1fr;gap:8px}#where b{font-size:16px;white-space:nowrap}
   .touch .hand:not(.only) .pad{flex-direction:column;align-items:center;gap:8px}
   .touch .hand:not(.only) .stick{max-width:none;width:100%;flex:none;height:124px}
-  #play .hand:not(.only) .ff{width:60px;height:60px;align-self:center}
+  #play .hand:not(.only) .ff{order:-1;width:60px;height:60px;align-self:center}
 }
 /* Wide screens: words on the left, the room playing by itself on the right. */
 @media (min-aspect-ratio:5/4){
@@ -536,14 +537,14 @@ function chalkAt(room, world, st, x, y, z) {
 }
 // Everything solid that a body at this spot would be inside of, as a list of names.
 const SPOTS = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
-function insideOf(room, world, st, x, y, z) {
+function insideOf(room, world, st, x, y, z, step = T.STEP_UP) {
   const got = [];
   for (const [i, k] of SPOTS) {
     const px = x + i * T.RADIUS - (i > 0 ? 1 : 0), pz = z + k * T.RADIUS - (k > 0 ? 1 : 0), cx = tile(px), cz = tile(pz);
     if (cx < 0 || cz < 0 || cx >= room.W || cz >= room.D) continue;
     for (const c of room.cells[cz * room.W + cx]) {
       if (!there(room, c, world, st)) continue;
-      const hi = topOf(c, px, pz, st); if (hi > y + T.STEP_UP && c.lo < y + T.TALL) got.push(c.kind === STONE || c.kind === STAIR ? `${c.kind}:${cx},${cz}` : `${c.kind}:${c.id}`);
+      const hi = topOf(c, px, pz, st); if (hi > y + step && c.lo < y + T.TALL) got.push(c.kind === STONE || c.kind === STAIR ? `${c.kind}:${cx},${cz}` : `${c.kind}:${c.id}`);
     }
   }
   return got;
@@ -552,8 +553,8 @@ function insideOf(room, world, st, x, y, z) {
 function mayStand(room, world, st, x, y, z) { return !!floorAt(room, world, st, x, y, z) || chalkAt(room, world, st, x, y, z) >= 0; }
 function mayGo(room, world, st, b, x, z) {
   if (b.ground && !mayStand(room, world, st, x, b.y, z)) return false;
-  const now = insideOf(room, world, st, x, b.y, z); if (!now.length) return true;
-  const before = insideOf(room, world, st, b.x, b.y, b.z); // what you are already inside of never traps you
+  const step = b.ground ? T.STEP_UP : 0, now = insideOf(room, world, st, x, b.y, z, step); if (!now.length) return true;
+  const before = insideOf(room, world, st, b.x, b.y, b.z, step); // what you are already inside of never traps you
   return now.every((n) => before.includes(n) && (n[0] !== '0' || away(n, b, x, z)));
 }
 // Dropped in at the foot of a ledge: you can walk out of the stone, never further into it.
@@ -953,10 +954,10 @@ return { AdditiveAnimationBlendMode: m_vendor_three_core_min_js.AdditiveAnimatio
 const m_src_app_colors_js = (() => {
 // Every colour the picture uses. css/game.css repeats the ones the menus need under the same names.
 const C = Object.freeze({
-  sky: ['#2b2a5c', '#4a3a78', '#70497c'], far: '#3b3468',
+  sky: ['#25244f', '#3b2f66', '#4d3468'], far: '#3b3468',
   stone: ['#a39fca', '#9592bf', '#cbc7ea', '#bcb7de'], side: '#57538a', under: '#474377', trim: '#c9c4ea',
   ink: '#eef1fb', quiet: '#c3cbe6', shade: '#0d1120',
-  world: ['#ffb52e', '#6f9bff'], deep: ['#d98a12', '#3f66c9'], pale: ['#ffe2a8', '#cddcff'],
+  world: ['#ffb52e', '#86abff'], deep: ['#d98a12', '#3f66c9'], pale: ['#ffe2a8', '#cddcff'],
   green: '#57e39a', greenDeep: '#1f8f5a', bad: '#ff8f7a',
 });
 const NAME = ['Sun', 'Moon'];
@@ -1021,7 +1022,7 @@ function figure(world, ghost) {
 class View {
   constructor(canvas) {
     this.canvas = canvas; this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.pull = 0; this.key = ''; this.fx = [];
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.pull = 0; this.key = ''; this.fx = []; this.every = 1; this.frames = 0;
     this.scene.background = paint(16, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); C.sky.forEach((c, i) => q.addColorStop(i / (C.sky.length - 1), c)); g.fillStyle = q; g.fillRect(0, 0, w, h); }); this.sky = new THREE.HemisphereLight('#cfd8ff', '#4a4f80', 1.5); this.sun = new THREE.DirectionalLight('#fff1d8', 2.1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.scene.add(this.sky, this.sun, this.sun.target);
     const pos = []; for (let i = 0; i < 220; i++) pos.push((noise(i) - 0.5) * 120, -14 - noise(i + 300) * 26, (noise(i + 600) - 0.5) * 110); const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: C.ink, size: 2.2, sizeAttenuation: false, transparent: true })); this.scene.add(this.stars);
     this.signs = [0, 1].map((w) => signPicture(w, C.world[w])); this.darkSigns = [0, 1].map((w) => signPicture(w, '#141a2b'));
@@ -1130,7 +1131,7 @@ class View {
     const freeze = game.phase === 'freeze', aside = freeze ? 0.34 : back ? 0 : Math.max(0, 0.34 - loop.t * 0.02);
     while (this.spirits.length < loop.ghosts.length + 2) { const pair = [0, 1].map((w) => { const f = figure(w, true); this.world.add(f); return f; }); this.spirits.push(pair); }
     this.spirits.forEach((p) => p.forEach((f) => { f.visible = false; })); for (const n of Object.values(this.numbers)) n.visible = false; for (const m of this.marks) m.visible = false;
-    const tags = [], lift = Math.max(0.36, 17 / this.px) * 1.12;
+    const tags = [], lift = Math.max(0.36, 17 / this.px) * 1.08 / Math.cos(this.pose.pitch);
     loop.ghosts.forEach((q, i) => { const w = q.tape.world; if (!q.alive && !(back && t <= q.brokeAt)) { this.mark(i, q); return; } const p = this.onTape(q.tape, t, this.spirits[i][w], dt, -aside); if (p && !back) { const same = tags.find((o) => o.w === w && Math.hypot(o.x - p.x, o.z - p.z) < 0.4 && Math.abs(o.y - p.y) < 0.4); if (same) same.n += ` ${q.tape.loop}`; else tags.push({ ...p, w, n: String(q.tape.loop) }); } });
     for (const o of tags) { const key = `${o.w}:${o.n}`, s = this.numbers[key] ||= tag(o.n, C.pale[o.w], 0.82); if (s.parent !== this.world) this.world.add(s); this.label(s, o.x, o.y + 1.42, o.z); }
     this.men.forEach((m) => { m.visible = false; }); this.names.forEach((n) => { n.visible = false; }); let last = null;
@@ -1141,7 +1142,7 @@ class View {
     });
     this.routes(game, freeze && !opt.still);
     this.effects();
-    this.r.render(this.scene, this.cam);
+    if (this.frames++ % this.every === 0) this.r.render(this.scene, this.cam); // the browser tests draw fewer pictures, their computer has no graphics chip
   }
   label(s, x, y, z) { const h = Math.max(0.36, 17 / this.px) * s.userData.size; s.scale.set(h * s.userData.w, h, 1); s.position.set(x, y, z); s.visible = true; }
   stand(f, p, vx, vz, ground, dt, happy) {
@@ -1333,15 +1334,15 @@ return { Hands };
 // ===== src/app/store.js
 const m_src_app_store_js = (() => {
 // Settings and stars, kept in this browser only. Works without storage too.
-const KEY = 'fractured-time', VERSION = 1;
+const KEY = 'fractured-time', VERSION = 2; // version 1 was the flat game: its settings are kept, its stars were for other rooms
 const fresh = () => ({ v: VERSION, music: 5, sfx: 7, calm: null, stars: {} });
 const level = (v, d) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : d);
 function load() {
   const f = fresh();
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s || s.v !== VERSION) return f;
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s || (s.v !== VERSION && s.v !== 1)) return f;
     f.music = level(s.music, f.music); f.sfx = level(s.sfx, f.sfx); f.calm = typeof s.calm === 'boolean' ? s.calm : null;
-    if (s.stars && typeof s.stars === 'object') for (const [k, v] of Object.entries(s.stars)) if (v === 1 || v === 2) f.stars[k] = v;
+    if (s.v === VERSION && s.stars && typeof s.stars === 'object') for (const [k, v] of Object.entries(s.stars)) if (v === 1 || v === 2) f.stars[k] = v;
   } catch { /* private window or a broken save: start fresh */ }
   return f;
 }
@@ -1373,7 +1374,7 @@ const store = load(), view = new View($('view')), sound = new Sound(store), hand
 const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => store.calm ?? calmMedia.matches;
 
-let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, seats = [];
+let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, skipSaid = false, skipTold = 0, seats = [];
 
 // ---------- screens
 const SCREENS = ['home', 'rooms', 'settings', 'paused', 'end', 'oops'];
@@ -1399,8 +1400,7 @@ function openSettings(back) {
 function openRooms() {
   const list = $('roomList'); list.replaceChildren();
   LEVELS.forEach((l, i) => {
-    const b = el('button'), two = store.stars[`${l.id}-two`] || 0, one = store.stars[`${l.id}-solo`] || 0; b.type = 'button';
-    const marks = el('span', 'marks'); for (const [n, label] of [[two, 'Two players'], [one, 'Just me']]) { const m = el('small', '', label); m.append(star(n > 0), star(n > 1)); m.setAttribute('aria-label', `${label}: ${n} of 2 stars`); marks.append(m); }
+    const b = el('button'), n = store.stars[`${l.id}-${mode}`] || 0, marks = el('span', 'marks'); b.type = 'button'; marks.append(star(n > 0), star(n > 1)); b.setAttribute('aria-label', `${i + 1}. ${l.name}, ${n} of 2 stars`);
     b.append(el('b', '', `${i + 1}. ${l.name}`), marks); b.onclick = () => start(i, mode); list.append(b);
   });
   for (const [id, m] of [['asTwo', 'two'], ['asOne', 'solo']]) { $(id).classList.toggle('main', mode === m); $(id).setAttribute('aria-pressed', String(mode === m)); }
@@ -1483,7 +1483,7 @@ function react() {
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
     if (e.type === 'chalk') say(`That bridge is only there for ${NAME[1 - e.seat]}.`, 3.5);
     if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${{ gate: 'the gate was shut', wall: 'the lift was in its way', floor: 'its floor wasn’t there' }[e.why]}.`, 5);
-    if (e.type === 'go') { say(''); idle = 0; sound.beat = -1; refreshHands(); }
+    if (e.type === 'go') { say(''); skipSaid = skipTold >= 4; idle = 0; sound.beat = -1; refreshHands(); }
     if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }
     if (e.type === 'freeze') { view.reset(); hands.rest(); refreshHands(); freezeNews(); lit(); }
     if (e.type === 'drop') { sound.play('drop'); refreshHands(); freezeNews(); }
@@ -1501,7 +1501,7 @@ function playStep() {
     if (mode === 'two' && inputs[0].fast !== inputs[1].fast && !game.fast) { if (++alone === 20) say(`${NAME[inputs[0].fast ? 1 : 0]}, hold ▸▸ too to skip ahead.`, 2.5); } else alone = 0;
     sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
     idle = inputs.some((i) => i.x || i.z || i.fast) ? 0 : idle + 1;
-    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3);
+    if (idle >= 150 && game.loop.t < 480 && newsLeft <= 0 && !skipSaid) { skipSaid = true; skipTold++; say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3); }
   }
   if (newsLeft > 0 && (newsLeft -= 1 / 60) <= 0) say('');
   if (game.phase === 'won' && ++wonFor === 110) showEnd();

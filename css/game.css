@@ -1,4 +1,4 @@
-:root{--bg:#141a2b;--panel:#1b2338;--line:#6a6fa0;--ink:#eef1fb;--quiet:#c3cbe6;--sun:#ffb52e;--moon:#6f9bff;--green:#57e39a;
+:root{--bg:#1a1838;--panel:#211f45;--line:#6a6fa0;--ink:#eef1fb;--quiet:#c3cbe6;--sun:#ffb52e;--moon:#86abff;--green:#57e39a;
   --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -86,7 +86,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 #roomList{max-width:760px}
 #roomList button{flex:1 1 300px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:8px 14px}
 #roomList b{font-size:17px}
-.marks{display:flex;gap:12px}.marks small{display:flex;align-items:center;gap:2px;font-size:0}.marks svg{width:20px;height:20px}
+.marks{display:flex;gap:4px;flex:none}.marks svg{width:24px;height:24px}
 #rooms>.row{width:min(340px,100%)}
 @media (max-width:700px),(max-height:430px){#top{min-height:44px}#news{font-size:16px;min-height:26px;padding:0 4px}.card{gap:6px}}
 .hand.only{max-width:none}

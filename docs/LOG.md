@@ -10,3 +10,11 @@
 - He wanted another round. The ghost rule clicked after his first finished room. Ghosts felt right.
 - He wants more from the game, in real 3D, with rules brought in gradually.
 - *Use* made no sense to him. It's now a fast-forward button (▸▸), and the wave is gone.
+
+## Jan 1, 2027: the 3D version
+- New rules for real 3D in the same whole-number style, eight rooms, the checker and random players on the same files the game runs.
+- No jump. Reasons and sources in `RESEARCH.md`.
+- Found by the random players: a ghost that had walked through a friend's wall broke when that wall later became real, though nobody had done anything new. Now a friend's wall never breaks a ghost. Stepping off stairs sideways could drop you into stone. Fixed.
+- Found by the checker: a shorter way through Quarter Turn and through Night Shift alone. One room was widened, the other got a smaller target.
+- Found by looking: the floor above looked like the floor below (now lighter), blue words on the dusk sky were hard to read (both changed), the tip about skipping ahead covered the reason a ghost broke.
+- three.js 0.185.1 is the first thing in here from somebody else. It sits in `vendor/`, nothing is fetched while playing.

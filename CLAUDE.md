@@ -1,21 +1,21 @@
 # Fractured Time: notes for whoever works on it next
 
-Plain JavaScript modules, no dependencies, no build step to play. `dist/index.html` is the same code in one readable file, for hosts that want one file.
+Plain JavaScript modules and three.js (in `vendor/`, never fetched), no build step to play. `dist/index.html` is the same code in one readable file, for hosts that want one file.
 
 ## Map
 - `src/rules/` the game itself. No screen, no sound, no clock. Whole numbers, 60 steps a second.
   - `tuning.js` every number that changes how it plays
-  - `levels.js` the rooms as text maps, with written plans
-  - `body.js` one player's movement. `loop.js` one ten-second loop: ghosts, sharing, breaking, plates, gates. `game.js` freeze, run, rewind, redo, winning
+  - `levels.js` the eight rooms as text maps, one per floor, with written plans. `room.js` reads them
+  - `body.js` one player's movement in 3D. `loop.js` one ten-second loop: ghosts, sharing, breaking, plates, gates, lifts, swing bridges. `game.js` freeze, run, rewind, redo, winning
   - `tape.js` what a ghost remembers. `follower.js` a player who follows a written plan
-- `src/app/` `main.js` screens and wiring, `draw.js` the picture, `hands.js` keys, controllers and thumbs, `sound.js`, `store.js`, `colors.js`
-- `tools/` `check.mjs` level checker, `bots.mjs` players without a clue, `page.mjs` writes `dist/`, `serve.mjs`
+- `src/app/` `main.js` screens and wiring, `view.js` the 3D picture, `hands.js` keys, controllers and thumbs, `sound.js`, `store.js`, `colors.js`
+- `tools/` `check.mjs` level checker (`node tools/check.mjs <room>` for one), `bots.mjs` players without a clue, `page.mjs` writes `dist/`, `serve.mjs`
 - `test/` rules tests. `qa/` browser play-through with pictures
 
 ## Before you say it's done
 1. `npm test && npm run check && npm run bots`
 2. `node tools/page.mjs` (always commit `dist/` with the change)
-3. `node qa/play.mjs keys`, `solo`, `touch side`, `touch up`, `pads`, `frame`, `screens`, and look at `qa/shots/`. Needs `playwright-core` and a Chromium outside this repo: `TOOLS=/folder/with/node_modules`. Run the parts side by side, each takes 20 to 60 seconds.
+3. `node qa/play.mjs keys|solo|sideways|upright [room ids]`, `pads`, `frame`, `screens`, and look at `qa/shots/`. Needs `playwright-core` and a Chromium outside this repo: `TOOLS=/folder/with/node_modules`. Two rooms to a run, four runs side by side: a room takes as long as playing it. The room is only drawn for screenshots, since there is no graphics chip.
 4. Update `docs/STATUS.md` and `docs/LOG.md`
 
 The private page Caleb plays on is this `dist/index.html`. Update that same page after a change, never make a second one.
@@ -24,11 +24,12 @@ The private page Caleb plays on is this `dist/index.html`. Update that same page
 - `src/rules/` never touches the page, the time of day or random numbers. The checker and the tests run the very same files as the game.
 - Ghosts replay places and events, never buttons. The buttons are kept only for tests.
 - The order inside a step is fixed (top of `loop.js` `settle` and `step`). Living players share nothing.
-- With nothing taken back, no ghost may ever break by itself. The random test checks it.
-- Positions stay multiples of 20 sideways and 12 in the air (see `tuning.js`), or the checker's full search grows too big.
+- No ghost may break unless somebody did something new (a lift called away) or took something back. A friend's wall never breaks a ghost. The random test checks it.
+- No jump. Stick up is always away from you. The whole room fits an upright phone: 13 wide and 11 deep at the most.
+- One new idea per room. See `docs/RESEARCH.md`.
 - Nothing is drawn over the field while the clock runs. News goes in the one line under it.
 - Every new room needs a written plan for two and for one, and must pass `npm run check`.
-- `page.mjs` only understands `import { a } from './x.js'` and `export const|function|class`.
+- `page.mjs` only understands `import { a } from './x.js'`, `import * as a`, and `export const|function|class`. Files in `vendor/` go through their own rule.
 
 ## Don't
-Add levels, phones as controllers, or art before the five-pairs test in `docs/DESIGN.md` section 11 says go on. Make the repo public or publish the name: it's only a working title.
+Add phones as controllers, online play or bought art before Caleb asks. Make the repo public or publish the name: it's only a working title.

@@ -64,14 +64,14 @@ if (run('pads')) {
 }
 if (run('screens')) {
   const p = await page(b.browser, url, 1280, 720), pic = (n) => p.screenshot({ path: `${shots}/screen-${n}.png` }), phase = (f) => p.waitForFunction((q) => fracturedTime.game.phase === q, f);
-  // everybody holds Use: the loop runs fast, and the ghost that was just made is not dropped by the same press
+  // everybody holds fast forward: the loop runs fast, and the ghost that was just made is not dropped by the same press
   const quick = async () => { await p.keyboard.down('KeyS'); await p.keyboard.down('ArrowDown'); const a = Date.now(); await p.waitForFunction(() => fracturedTime.game.phase !== 'freeze'); await phase('freeze'); const ms = Date.now() - a; await p.waitForTimeout(1000); await p.keyboard.up('KeyS'); await p.keyboard.up('ArrowDown'); return ms; };
   await p.click('#play2'); await p.keyboard.press('KeyA');
-  const ms = await quick(); check(ms < 5500, `holding Use together skips ahead (${ms} ms)`); check((await p.evaluate(() => fracturedTime.game.tapes.length)) === 2, 'and both ghosts are kept');
+  const ms = await quick(); check(ms < 5500, `holding fast forward together skips ahead (${ms} ms)`); check((await p.evaluate(() => fracturedTime.game.tapes.length)) === 2, 'and both ghosts are kept');
   await pic('freeze2');
   for (let k = 0; k < 3; k++) { await p.keyboard.press('KeyA'); await quick(); }
   await pic('full'); check((await p.textContent('#news')).includes('both have 3 ghosts'), 'says when three ghosts is the most');
-  await p.keyboard.down('KeyS'); await p.waitForTimeout(400); await pic('redo'); await p.waitForTimeout(600); await p.keyboard.up('KeyS'); check((await p.evaluate(() => fracturedTime.game.ghostsOf(0).length)) === 2, 'holding Use drops one ghost');
+  await p.keyboard.down('KeyS'); await p.waitForTimeout(400); await pic('redo'); await p.waitForTimeout(600); await p.keyboard.up('KeyS'); check((await p.evaluate(() => fracturedTime.game.ghostsOf(0).length)) === 2, 'holding fast forward drops one ghost');
   await p.click('.s1 .redo'); check((await p.evaluate(() => fracturedTime.game.ghostsOf(1).length)) === 2, 'the button drops one too'); await pic('hint');
   // pause keeps the very same moment
   await p.keyboard.press('KeyD'); await p.waitForTimeout(400); await p.keyboard.press('Escape'); const t1 = (await state(p)).t; await pic('paused'); await p.waitForTimeout(500); check((await state(p)).t === t1, 'pause stops the clock');

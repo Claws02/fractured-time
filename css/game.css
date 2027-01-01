@@ -68,6 +68,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 .redo b{position:relative;font-weight:600}
 .keys{font-size:16px;color:var(--quiet);width:100%}
 .hand.s1:not(.only) .keys{text-align:right}
+.touch .hand:not(.x) .ff svg{width:34px;height:34px}.touch:not(.running) .ff{opacity:.35}
 .running .redo,.running .swap{visibility:hidden}
 .swap{min-height:44px;padding:4px 14px;font-size:16px;display:flex;align-items:center;gap:6px}
 .pad{display:none;align-items:flex-end;justify-content:space-between;gap:10px}

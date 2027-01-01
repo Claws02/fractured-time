@@ -17,11 +17,10 @@ export const T = Object.freeze({
   BACK_AFTER: 32,       // steps out of play after a fall, about a second with the drop itself
   SHARE_LATE: 15,       // 0.25 s: how long a piece stays real after the ghost leaves
   GHOSTS_EACH: 3,
-  FAST: 4,              // speed when everybody holds Use
-  FAST_AFTER: 18,       // steps everybody must hold Use first
-  REDO_HOLD: 42,        // steps to hold Use in the freeze
+  FAST: 4,              // speed when everybody holds fast forward
+  FAST_AFTER: 18,       // steps everybody must hold it first
+  REDO_HOLD: 42,        // steps to hold it in the freeze, to take back a ghost
   REWIND: 60,
   REWIND_SHORT: 30,
   REWIND_SHORT_FROM: 6, // the rewind after this loop and later is the short one
-  WAVE: 40,             // how long a wave shows
 });

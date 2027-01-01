@@ -34,7 +34,6 @@ export class Sound {
     else if (name === 'land') this.tone(120, 0, 0.09, 0.2 * v, 'sine', this.fx, 70);
     else if (name === 'fall') this.tone(420 * p, 0, 0.45, 0.14, 'sine', this.fx, 90);
     else if (name === 'back') this.tone(262 * p, 0, 0.16, 0.14, 'triangle', this.fx, 392 * p);
-    else if (name === 'wave') { this.tone(196 * p, 0, 0.16, 0.12 * v, 'square'); this.tone(247 * p, 0.13, 0.22, 0.12 * v, 'square'); }
     else if (name === 'real') for (const [f, a, l] of [[1047, 0.2, 1.1], [1568, 0.12, 0.8], [2637, 0.06, 0.5], [4186, 0.025, 0.25]]) this.tone(f * p, 0, l, a);
     else if (name === 'unreal') this.tone(784 * p, 0, 0.25, 0.07, 'sine', this.fx, 523 * p);
     else if (name === 'break') { for (let i = 0; i < 5; i++) this.hiss(i * 0.035, 0.04, 0.5, 2400 - i * 300, 1800); this.tone(150, 0, 0.3, 0.16, 'sawtooth', this.fx, 60); }

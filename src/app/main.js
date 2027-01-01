@@ -20,7 +20,7 @@ const store = load(), view = new View($('view')), sound = new Sound(store), hand
 const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => store.calm ?? calmMedia.matches;
 
-let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, newsLeft = 0, seats = [];
+let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, seats = [];
 
 // ---------- screens
 const SCREENS = ['home', 'rooms', 'settings', 'paused', 'end', 'oops'];
@@ -40,7 +40,7 @@ function pause() { if (screen === 'play' && game.phase !== 'won') show('paused')
 function openSettings(back) {
   from = back; $('music').value = store.music; $('sfx').value = store.sfx; $('calm').checked = calm();
   const k = $('keys'); k.replaceChildren();
-  for (const [who, text] of [['Sun', 'A and D walk, W hops, S is Use'], ['Moon', 'Left and right arrows walk, up hops, down is Use'], ['Just me', 'either set, and Q changes who you are'], ['Controller', 'stick walks, A hops, X is Use, LB changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
+  for (const [who, text] of [['Sun', 'A and D walk, W hops, S is fast forward'], ['Moon', 'Left and right arrows walk, up hops, down is fast forward'], ['Just me', 'either set, and Q changes who you are'], ['Controller', 'stick walks, A hops, X is fast forward, LB changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
   show('settings');
 }
 function openRooms() {
@@ -81,11 +81,11 @@ function buildHands() {
     h.append(card);
     if (hands.kind !== 'touch') {
       const pad = hands.pads[s] || (mode === 'solo' && hands.pads[0]);
-      h.append(el('div', 'keys', pad ? 'Stick walks, A hops, X is Use (hold it here to redo)' : mode === 'solo' ? 'Arrows or A D walk, W hops, S is Use, Q changes who you are' : s ? '← → walk, ↑ hops, ↓ is Use (hold it here to redo)' : 'A D walk, W hops, S is Use (hold it here to redo)'));
+      h.append(el('div', 'keys', pad ? 'Stick walks, A hops, X is ▸▸ (hold it here to redo)' : mode === 'solo' ? 'Arrows or A D walk, W hops, S is ▸▸, Q changes who you are' : s ? '← → walk, ↑ hops, ↓ is ▸▸ (hold it here to redo)' : 'A D walk, W hops, S is ▸▸ (hold it here to redo)'));
     } else {
-      const pad = el('div', 'pad'), stick = el('div', 'stick'), btns = el('div', 'btns'), use = el('button', 'use', 'Use'), jump = el('button', 'jump', 'Jump');
-      stick.append(el('i')); stick.setAttribute('aria-label', 'Walk'); use.type = jump.type = 'button'; btns.append(use, jump);
-      pad.append(...(s ? [btns, stick] : [stick, btns])); hands.stick(stick, s); hands.button(use, s, 'use'); hands.button(jump, s, 'jump'); h.append(pad);
+      const pad = el('div', 'pad'), stick = el('div', 'stick'), btns = el('div', 'btns'), fast = el('button', 'ff'), jump = el('button', 'jump', 'Jump');
+      stick.append(el('i')); stick.setAttribute('aria-label', 'Walk'); fast.type = jump.type = 'button'; fast.setAttribute('aria-label', 'Fast forward'); fast.append(svg([{ d: 'M3 5l9 7-9 7zM12 5l9 7-9 7z', fill: 'currentColor' }])); btns.append(fast, jump);
+      pad.append(...(s ? [btns, stick] : [stick, btns])); hands.stick(stick, s); hands.button(fast, s, 'fast'); hands.button(jump, s, 'jump'); h.append(pad);
     }
     box.append(h); seats.push({ s, h, slots, redo, fill, swap });
   }
@@ -119,7 +119,7 @@ function freezeNews() {
 function react() {
   for (const e of game.takeEvents()) {
     const room = game.room;
-    if (['jump', 'land', 'fall', 'back', 'wave', 'break'].includes(e.type)) { sound.play(e.type, e.seat, e.ghost); view.puff(e.type, e.x, e.y, { seat: e.seat }); }
+    if (['jump', 'land', 'fall', 'back', 'break'].includes(e.type)) { sound.play(e.type, e.seat, e.ghost); view.puff(e.type, e.x, e.y, { seat: e.seat }); }
     if (e.type === 'real' || e.type === 'unreal') { const p = room.pieces[e.piece]; sound.play(e.type, p.owner); if (e.type === 'real') view.puff('real', p.x0 * U, p.y0 * U, { w: p.x1 - p.x0 + 1 }); }
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
     if (e.type === 'fall') { const p = room.pieces.find((q) => e.x >= (q.x0 - 0.5) * U && e.x <= (q.x1 + 1.5) * U); if (p && p.owner !== e.seat) say(`That bridge is real only for ${NAME[p.owner]}.`, 3.5); }
@@ -139,9 +139,10 @@ function playStep() {
   for (let n = game.fast ? T.FAST : 1; n > 0; n--) game.tick(inputs);
   react();
   if (game.phase === 'run') {
+    if (mode === 'two' && inputs[0].fast !== inputs[1].fast && !game.fast) { if (++alone === 20) say(`${NAME[inputs[0].fast ? 1 : 0]}, hold ▸▸ too to skip ahead.`, 2.5); } else alone = 0;
     sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
-    idle = inputs.some((i) => i.dir || i.jump || i.use) ? 0 : idle + 1;
-    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold Use to speed up.' : 'Nothing left to do? Hold Use together to speed up.', 3);
+    idle = inputs.some((i) => i.dir || i.jump || i.fast) ? 0 : idle + 1;
+    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3);
   }
   if (newsLeft > 0 && (newsLeft -= 1 / 60) <= 0) say('');
   if (game.phase === 'won' && ++wonFor === 110) showEnd();
@@ -206,7 +207,7 @@ hands.onPad = (what) => {
   if (screen === 'play') { if (hands.kind !== 'keys') hands.setKind('keys'); if (what === 'start') pause(); if (what === 'swap') swapSeat(); return; }
   if (what === 'start' && screen === 'paused') return back();
   const all = [...$(screen).querySelectorAll('button, input')].filter((b) => b.offsetParent !== null), i = all.indexOf(document.activeElement), a = all[i];
-  if (what === 'use') return back();
+  if (what === 'fast') return back();
   if (what === 'jump') return (a || all[0])?.click();
   if (a?.type === 'range' && (what === 'left' || what === 'right')) { a.value = +a.value + (what === 'left' ? -1 : 1); a.dispatchEvent(new Event('input')); return; }
   all[(i + (what === 'up' || what === 'left' ? -1 : 1) + all.length) % all.length]?.focus();

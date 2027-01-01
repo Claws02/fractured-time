@@ -77,6 +77,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 .redo b{position:relative;font-weight:600}
 .keys{font-size:16px;color:var(--quiet);width:100%}
 .hand.s1:not(.only) .keys{text-align:right}
+.touch .hand:not(.x) .ff svg{width:34px;height:34px}.touch:not(.running) .ff{opacity:.35}
 .running .redo,.running .swap{visibility:hidden}
 .swap{min-height:44px;padding:4px 14px;font-size:16px;display:flex;align-items:center;gap:6px}
 .pad{display:none;align-items:flex-end;justify-content:space-between;gap:10px}
@@ -203,13 +204,12 @@ const T = Object.freeze({
   BACK_AFTER: 32,       // steps out of play after a fall, about a second with the drop itself
   SHARE_LATE: 15,       // 0.25 s: how long a piece stays real after the ghost leaves
   GHOSTS_EACH: 3,
-  FAST: 4,              // speed when everybody holds Use
-  FAST_AFTER: 18,       // steps everybody must hold Use first
-  REDO_HOLD: 42,        // steps to hold Use in the freeze
+  FAST: 4,              // speed when everybody holds fast forward
+  FAST_AFTER: 18,       // steps everybody must hold it first
+  REDO_HOLD: 42,        // steps to hold it in the freeze, to take back a ghost
   REWIND: 60,
   REWIND_SHORT: 30,
   REWIND_SHORT_FROM: 6, // the rewind after this loop and later is the short one
-  WAVE: 40,             // how long a wave shows
 });
 return { U, T };
 })();
@@ -292,8 +292,8 @@ const { U, T } = m_rules_tuning_js;
 const { STONE, PIECE, GATE } = m_rules_room_js;
 
 const newBody = (seat, start) => ({
-  seat, x: start.x, y: start.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, memory: 0, jumpHeld: false, useHeld: false,
-  out: 0, safeX: start.x, safeY: start.y, inside: 0, wave: 0,
+  seat, x: start.x, y: start.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, memory: 0, jumpHeld: false,
+  out: 0, safeX: start.x, safeY: start.y, inside: 0,
 });
 
 // Is this tile solid for somebody of this world? `inside` holds pieces they were already standing in when those became real.
@@ -390,7 +390,7 @@ return { newBody, solidTile, boxHits, supported, moveBody, piecesInside };
 const m_rules_tape_js = (() => {
 // What a ghost remembers: where somebody was at each step and what they did. Never which buttons they pressed.
 const { T } = m_rules_tuning_js;
-const GROUND = 1, OUT = 2, LEFT = 4, WAVE = 8, JUMPED = 16, LANDED = 32, FELL = 64;
+const GROUND = 1, OUT = 2, LEFT = 4, JUMPED = 16, LANDED = 32, FELL = 64;
 class Tape {
   constructor(seat, world, loop) {
     this.seat = seat; this.world = world; this.loop = loop; this.length = 0;
@@ -402,7 +402,7 @@ class Tape {
     this.length = t;
   }
 }
-return { GROUND, OUT, LEFT, WAVE, JUMPED, LANDED, FELL, Tape };
+return { GROUND, OUT, LEFT, JUMPED, LANDED, FELL, Tape };
 })();
 
 // ===== src/rules/loop.js
@@ -410,7 +410,7 @@ const m_rules_loop_js = (() => {
 // One ten-second loop: the living, the ghosts, and what is real at this moment.
 const { U, T } = m_rules_tuning_js;
 const { newBody, moveBody, supported, piecesInside } = m_rules_body_js;
-const { Tape, GROUND, OUT, WAVE, JUMPED, LANDED, FELL } = m_rules_tape_js;
+const { Tape, GROUND, OUT, JUMPED, LANDED, FELL } = m_rules_tape_js;
 
 const WORLD_OF_SEAT = [0, 1];
 
@@ -473,18 +473,13 @@ class Loop {
   step(inputs) {
     if (this.t >= T.LOOP) return;
     const did = this.live.map((b, i) => {
-      const inp = inputs[i], use = !!inp.use && !b.useHeld;
-      b.useHeld = !!inp.use;
-      this.buttons[i][this.t] = (Math.sign(inp.dir | 0) + 1) | (inp.jump ? 4 : 0) | (inp.use ? 8 : 0);
-      let f = 0;
-      if (b.wave > 0) b.wave--;
-      if (use && !b.out) { b.wave = T.WAVE; f |= WAVE; this.say('wave', { seat: b.seat, x: b.x, y: b.y }); }
+      const inp = inputs[i];
+      this.buttons[i][this.t] = (Math.sign(inp.dir | 0) + 1) | (inp.jump ? 4 : 0) | (inp.fast ? 8 : 0);
       const m = moveBody(this.room, b, WORLD_OF_SEAT[b.seat], inp, this.real, this.open);
       if (m) this.say(m, { seat: b.seat, x: b.x, y: b.y });
-      return f | (m === 'jump' ? JUMPED : m === 'land' ? LANDED : m === 'fall' ? FELL : 0);
+      return m === 'jump' ? JUMPED : m === 'land' ? LANDED : m === 'fall' ? FELL : 0;
     });
     this.t++;
-    for (const g of this.ghosts) if (g.alive && g.tape.f[this.t] & WAVE) this.say('wave', { seat: g.tape.seat, ghost: true, x: g.tape.x[this.t], y: g.tape.y[this.t] });
     this.settle();
     this.live.forEach((b, i) => this.mine[i].write(this.t, b, did[i]));
   }
@@ -522,7 +517,7 @@ const { T } = m_rules_tuning_js;
 const { buildRoom } = m_rules_room_js;
 const { Loop } = m_rules_loop_js;
 
-const still = Object.freeze({ dir: 0, jump: false, use: false });
+const still = Object.freeze({ dir: 0, jump: false, fast: false });
 
 class Game {
   // mode: 'two' (both seats alive in every loop) or 'solo' (one person, one seat a loop)
@@ -569,7 +564,7 @@ class Game {
     return true;
   }
 
-  // inputs[seat] = { dir, jump, use }. Alone, the one person's input is used for whoever they are.
+  // inputs[seat] = { dir, jump, fast }. Alone, the one person's input is used for whoever they are.
   tick(inputs) {
     const at = (s) => (this.mode === 'solo' ? inputs[0] : inputs[s]) || still;
     if (this.phase === 'freeze') {
@@ -577,17 +572,16 @@ class Game {
       for (const s of this.seats) {
         const i = at(s), moving = !!(i.dir || i.jump);
         if (!moving) this.armed[s] = true; else if (this.armed[s]) go = true;
-        if (!i.use) { this.redoReady[s] = true; this.redo[s] = 0; }
+        if (!i.fast) { this.redoReady[s] = true; this.redo[s] = 0; }
         else if (this.redoReady[s] && (this.mode === 'solo' ? this.tapes.length : this.ghostsOf(s).length)) {
           if (++this.redo[s] >= T.REDO_HOLD) { this.dropNewest(s); return; }
         }
       }
       if (!go) return;
       this.phase = 'run'; this.say('go');
-      for (const b of this.loop.live) b.useHeld = !!at(b.seat).use;
     }
     if (this.phase === 'run') {
-      const held = this.seats.every((s) => at(s).use);
+      const held = this.seats.every((s) => at(s).fast);
       this.fastFor = held ? this.fastFor + 1 : 0;
       this.loop.step(this.seats.map(at));
       this.events.push(...this.loop.events.splice(0));
@@ -625,12 +619,12 @@ function follower(text, late = 0) {
   return (body, t) => {
     while (todo.length) {
       const [k, v] = todo[0];
-      if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { dir: 0, jump: false, use: false }; }
+      if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { dir: 0, jump: false, fast: false }; }
       const gap = v * U + U / 2 - body.x, stop = (body.vx * body.vx) / (2 * T.SLOW_DOWN);
       if (Math.abs(gap) < 150 && body.ground) { todo.shift(); continue; }
-      return { dir: Math.abs(gap) <= stop ? 0 : Math.sign(gap), jump: false, use: false };
+      return { dir: Math.abs(gap) <= stop ? 0 : Math.sign(gap), jump: false, fast: false };
     }
-    return { dir: 0, jump: false, use: false };
+    return { dir: 0, jump: false, fast: false };
   };
 }
 return { follower };
@@ -656,7 +650,7 @@ const m_app_draw_js = (() => {
 // Draws a room on a canvas from the state of the rules. It never changes the game.
 const { U, T } = m_rules_tuning_js;
 const { STONE } = m_rules_room_js;
-const { GROUND, OUT, LEFT, WAVE } = m_rules_tape_js;
+const { GROUND, OUT, LEFT } = m_rules_tape_js;
 const { C } = m_app_colors_js;
 
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -866,15 +860,14 @@ class View {
       for (let n = 1; n <= 5; n++) { const p = i - n * 6; if (p < 0 || tape.f[p] & OUT || Math.abs(tape.x[p] - tape.x[i]) < 120) continue; g.globalAlpha = 0.22 * (1 - n / 6); g.beginPath(); g.arc(tape.x[p] / U, tape.y[p] / U - 0.45, 0.16 - n * 0.015, 0, TAU); g.fill(); }
       g.globalAlpha = 1;
     }
-    let wave = false; for (let n = Math.max(0, i - T.WAVE); n <= i; n++) if (tape.f[n] & WAVE) wave = true;
-    this.figure(tape.world, x, y, { ghost, ground: f & GROUND, left: f & LEFT, moving: tape.x[i] !== tape.x[j], wave });
+    this.figure(tape.world, x, y, { ghost, ground: f & GROUND, left: f & LEFT, moving: tape.x[i] !== tape.x[j] });
   }
   living(b, tape, game, k) {
     if (b.out) return;
     const t = game.loop.t, p = Math.max(0, t - 1), run = game.phase === 'run' && t > 0 && !(tape.f[p] & OUT);
     const x = (run ? lerp(tape.x[p], b.x, k) : b.x) / U, y = (run ? lerp(tape.y[p], b.y, k) : b.y) / U;
     const won = game.phase === 'won';
-    this.figure(b.seat, x, won && !this.calm ? y - Math.abs(Math.sin(this.now * 7 + b.seat)) * 0.22 : y, { ground: b.ground, left: b.face < 0, moving: b.vx !== 0, wave: b.wave > 0 || won, happy: won });
+    this.figure(b.seat, x, won && !this.calm ? y - Math.abs(Math.sin(this.now * 7 + b.seat)) * 0.22 : y, { ground: b.ground, left: b.face < 0, moving: b.vx !== 0, wave: won, happy: won });
   }
   names(game, loop, t, back, k) {
     const g = this.g, px = 1 / this.s, size = clamp(0.34, 15 * px, 0.62);
@@ -906,7 +899,6 @@ class View {
       const p = (this.now - f.at) / (f.life || 0.6);
       g.globalAlpha = 1 - p;
       if (f.type === 'break') { g.strokeStyle = C.world[f.seat]; g.lineWidth = 0.06; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + noise(i) * 0.5, r = 0.25 + p * 0.9; g.moveTo(f.x + Math.cos(a) * r, f.y - 0.45 + Math.sin(a) * r); g.lineTo(f.x + Math.cos(a) * (r + 0.2), f.y - 0.45 + Math.sin(a) * (r + 0.2)); } g.stroke(); }
-      if (f.type === 'wave') { g.strokeStyle = C.world[f.seat]; g.lineWidth = 0.05; for (let i = 1; i <= 2; i++) { g.beginPath(); g.arc(f.x, f.y - 0.6, 0.35 + p * 0.5 * i, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(f.x, f.y - 0.6, 0.35 + p * 0.5 * i, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); } }
       if (f.type === 'land' || f.type === 'back') { g.fillStyle = C.stoneTop; for (const q of [-1, 1]) { g.beginPath(); g.arc(f.x + q * (0.2 + p * 0.4), f.y - 0.05, 0.07 * (1 - p), 0, TAU); g.fill(); } }
       if (f.type === 'real') { g.strokeStyle = '#fff'; g.lineWidth = 0.05; this.round(f.x - p * 0.25, f.y - p * 0.25, f.w + p * 0.5, 0.5 + p * 0.5, 0.15); g.stroke(); }
       g.globalAlpha = 1;
@@ -954,7 +946,6 @@ class Sound {
     else if (name === 'land') this.tone(120, 0, 0.09, 0.2 * v, 'sine', this.fx, 70);
     else if (name === 'fall') this.tone(420 * p, 0, 0.45, 0.14, 'sine', this.fx, 90);
     else if (name === 'back') this.tone(262 * p, 0, 0.16, 0.14, 'triangle', this.fx, 392 * p);
-    else if (name === 'wave') { this.tone(196 * p, 0, 0.16, 0.12 * v, 'square'); this.tone(247 * p, 0.13, 0.22, 0.12 * v, 'square'); }
     else if (name === 'real') for (const [f, a, l] of [[1047, 0.2, 1.1], [1568, 0.12, 0.8], [2637, 0.06, 0.5], [4186, 0.025, 0.25]]) this.tone(f * p, 0, l, a);
     else if (name === 'unreal') this.tone(784 * p, 0, 0.25, 0.07, 'sine', this.fx, 523 * p);
     else if (name === 'break') { for (let i = 0; i < 5; i++) this.hiss(i * 0.035, 0.04, 0.5, 2400 - i * 300, 1800); this.tone(150, 0, 0.3, 0.16, 'sawtooth', this.fx, 60); }
@@ -982,17 +973,17 @@ return { Sound };
 
 // ===== src/app/hands.js
 const m_app_hands_js = (() => {
-// Keys, controllers and thumbs all become the same three things for a seat: direction, hop, use.
+// Keys, controllers and thumbs all become the same three things for a seat: direction, hop, fast forward.
 const KEYS = [
-  { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], use: ['KeyS'] },
-  { left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ArrowUp'], use: ['ArrowDown'] },
+  { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], fast: ['KeyS'] },
+  { left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ArrowUp'], fast: ['ArrowDown'] },
 ];
-const ALONE = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp', 'Space'], use: ['KeyS', 'ArrowDown'] };
+const ALONE = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp', 'Space'], fast: ['KeyS', 'ArrowDown'] };
 
 class Hands {
   constructor() {
     this.down = new Set(); this.tapped = new Set(); this.solo = false; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
-    this.touch = [0, 1].map(() => ({ dir: 0, jump: false, use: false, jumpTap: false, useTap: false }));
+    this.touch = [0, 1].map(() => ({ dir: 0, jump: false, fast: false, jumpTap: false, fastTap: false }));
     this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = [];
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (this.onKey?.(e)) { e.preventDefault(); return; } if (!e.repeat) { this.down.add(e.code); this.tapped.add(e.code); } });
     addEventListener('keyup', (e) => this.down.delete(e.code));
@@ -1001,15 +992,15 @@ class Hands {
   // After a menu or a rewind: ignore buttons that are still held from before, until they are let go.
   rest() { this.resting = true; }
   setKind(k) { if (k !== this.kind) { this.kind = k; this.onKind?.(k); } }
-  release() { this.down.clear(); this.tapped.clear(); for (const t of this.touch) Object.assign(t, { dir: 0, jump: false, use: false, jumpTap: false, useTap: false }); }
+  release() { this.down.clear(); this.tapped.clear(); for (const t of this.touch) Object.assign(t, { dir: 0, jump: false, fast: false, jumpTap: false, fastTap: false }); }
   // Once a frame: controllers. The first one is Sun, the second is Moon. Button presses also work the menus.
   poll() {
     let list = []; try { list = [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected); } catch { list = []; }
     this.pads = list.slice(0, 2).map((p, i) => {
       const b = (n) => !!p.buttons[n]?.pressed, x = Math.abs(p.axes[0] || 0) > 0.35 ? Math.sign(p.axes[0]) : 0, y = Math.abs(p.axes[1] || 0) > 0.6 ? Math.sign(p.axes[1]) : 0;
-      const now = { dir: b(14) ? -1 : b(15) ? 1 : x, y: b(12) ? -1 : b(13) ? 1 : y, jump: b(0), use: b(2) || b(1) || b(3), start: b(9), swap: b(4) || b(5), any: p.buttons.some((q) => q.pressed) };
+      const now = { dir: b(14) ? -1 : b(15) ? 1 : x, y: b(12) ? -1 : b(13) ? 1 : y, jump: b(0), fast: b(2) || b(1) || b(3), start: b(9), swap: b(4) || b(5), any: p.buttons.some((q) => q.pressed) };
       const was = this.padWas[i] || {}; this.padWas[i] = now;
-      for (const k of ['jump', 'use', 'start', 'swap']) if (now[k] && !was[k]) this.onPad?.(k, i);
+      for (const k of ['jump', 'fast', 'start', 'swap']) if (now[k] && !was[k]) this.onPad?.(k, i);
       if (now.y && now.y !== was.y) this.onPad?.(now.y < 0 ? 'up' : 'down', i);
       if (now.dir && now.dir !== was.dir) this.onPad?.(now.dir < 0 ? 'left' : 'right', i);
       return now;
@@ -1021,13 +1012,13 @@ class Hands {
     const k = this.solo ? ALONE : KEYS[seat], on = (names) => names.some((n) => this.down.has(n) || this.tapped.has(n));
     const t = this.touch[this.solo ? 0 : seat], pads = this.solo ? this.pads : [this.pads[seat]].filter(Boolean);
     let dir = (on(k.right) ? 1 : 0) - (on(k.left) ? 1 : 0) || t.dir; for (const p of pads) dir = dir || p.dir;
-    const all = { dir, jump: on(k.jump) || t.jump || t.jumpTap || pads.some((p) => p.jump), use: on(k.use) || t.use || t.useTap || pads.some((p) => p.use) };
-    if (this.resting && seat === 0) this.restUse = [true, true];
+    const all = { dir, jump: on(k.jump) || t.jump || t.jumpTap || pads.some((p) => p.jump), fast: on(k.fast) || t.fast || t.fastTap || pads.some((p) => p.fast) };
+    if (this.resting && seat === 0) this.restBtn = [true, true];
     if (seat === 0) this.resting = false;
-    if (this.restUse?.[seat]) { if (all.jump || all.use) return { ...all, jump: false, use: false }; this.restUse[seat] = false; }
+    if (this.restBtn?.[seat]) { if (all.jump || all.fast) return { ...all, jump: false, fast: false }; this.restBtn[seat] = false; }
     return all;
   }
-  stepped() { this.tapped.clear(); for (const t of this.touch) t.jumpTap = t.useTap = false; }
+  stepped() { this.tapped.clear(); for (const t of this.touch) t.jumpTap = t.fastTap = false; }
 
   // A thumb stick that starts wherever the thumb lands, and stays there.
   stick(el, seat) {
@@ -1097,7 +1088,7 @@ const store = load(), view = new View($('view')), sound = new Sound(store), hand
 const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => store.calm ?? calmMedia.matches;
 
-let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, newsLeft = 0, seats = [];
+let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, seats = [];
 
 // ---------- screens
 const SCREENS = ['home', 'rooms', 'settings', 'paused', 'end', 'oops'];
@@ -1117,7 +1108,7 @@ function pause() { if (screen === 'play' && game.phase !== 'won') show('paused')
 function openSettings(back) {
   from = back; $('music').value = store.music; $('sfx').value = store.sfx; $('calm').checked = calm();
   const k = $('keys'); k.replaceChildren();
-  for (const [who, text] of [['Sun', 'A and D walk, W hops, S is Use'], ['Moon', 'Left and right arrows walk, up hops, down is Use'], ['Just me', 'either set, and Q changes who you are'], ['Controller', 'stick walks, A hops, X is Use, LB changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
+  for (const [who, text] of [['Sun', 'A and D walk, W hops, S is fast forward'], ['Moon', 'Left and right arrows walk, up hops, down is fast forward'], ['Just me', 'either set, and Q changes who you are'], ['Controller', 'stick walks, A hops, X is fast forward, LB changes who you are. First one is Sun, second is Moon']]) { const p = el('p'); p.append(el('b', '', who), `: ${text}.`); k.append(p); }
   show('settings');
 }
 function openRooms() {
@@ -1158,11 +1149,11 @@ function buildHands() {
     h.append(card);
     if (hands.kind !== 'touch') {
       const pad = hands.pads[s] || (mode === 'solo' && hands.pads[0]);
-      h.append(el('div', 'keys', pad ? 'Stick walks, A hops, X is Use (hold it here to redo)' : mode === 'solo' ? 'Arrows or A D walk, W hops, S is Use, Q changes who you are' : s ? '← → walk, ↑ hops, ↓ is Use (hold it here to redo)' : 'A D walk, W hops, S is Use (hold it here to redo)'));
+      h.append(el('div', 'keys', pad ? 'Stick walks, A hops, X is ▸▸ (hold it here to redo)' : mode === 'solo' ? 'Arrows or A D walk, W hops, S is ▸▸, Q changes who you are' : s ? '← → walk, ↑ hops, ↓ is ▸▸ (hold it here to redo)' : 'A D walk, W hops, S is ▸▸ (hold it here to redo)'));
     } else {
-      const pad = el('div', 'pad'), stick = el('div', 'stick'), btns = el('div', 'btns'), use = el('button', 'use', 'Use'), jump = el('button', 'jump', 'Jump');
-      stick.append(el('i')); stick.setAttribute('aria-label', 'Walk'); use.type = jump.type = 'button'; btns.append(use, jump);
-      pad.append(...(s ? [btns, stick] : [stick, btns])); hands.stick(stick, s); hands.button(use, s, 'use'); hands.button(jump, s, 'jump'); h.append(pad);
+      const pad = el('div', 'pad'), stick = el('div', 'stick'), btns = el('div', 'btns'), fast = el('button', 'ff'), jump = el('button', 'jump', 'Jump');
+      stick.append(el('i')); stick.setAttribute('aria-label', 'Walk'); fast.type = jump.type = 'button'; fast.setAttribute('aria-label', 'Fast forward'); fast.append(svg([{ d: 'M3 5l9 7-9 7zM12 5l9 7-9 7z', fill: 'currentColor' }])); btns.append(fast, jump);
+      pad.append(...(s ? [btns, stick] : [stick, btns])); hands.stick(stick, s); hands.button(fast, s, 'fast'); hands.button(jump, s, 'jump'); h.append(pad);
     }
     box.append(h); seats.push({ s, h, slots, redo, fill, swap });
   }
@@ -1196,7 +1187,7 @@ function freezeNews() {
 function react() {
   for (const e of game.takeEvents()) {
     const room = game.room;
-    if (['jump', 'land', 'fall', 'back', 'wave', 'break'].includes(e.type)) { sound.play(e.type, e.seat, e.ghost); view.puff(e.type, e.x, e.y, { seat: e.seat }); }
+    if (['jump', 'land', 'fall', 'back', 'break'].includes(e.type)) { sound.play(e.type, e.seat, e.ghost); view.puff(e.type, e.x, e.y, { seat: e.seat }); }
     if (e.type === 'real' || e.type === 'unreal') { const p = room.pieces[e.piece]; sound.play(e.type, p.owner); if (e.type === 'real') view.puff('real', p.x0 * U, p.y0 * U, { w: p.x1 - p.x0 + 1 }); }
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
     if (e.type === 'fall') { const p = room.pieces.find((q) => e.x >= (q.x0 - 0.5) * U && e.x <= (q.x1 + 1.5) * U); if (p && p.owner !== e.seat) say(`That bridge is real only for ${NAME[p.owner]}.`, 3.5); }
@@ -1216,9 +1207,10 @@ function playStep() {
   for (let n = game.fast ? T.FAST : 1; n > 0; n--) game.tick(inputs);
   react();
   if (game.phase === 'run') {
+    if (mode === 'two' && inputs[0].fast !== inputs[1].fast && !game.fast) { if (++alone === 20) say(`${NAME[inputs[0].fast ? 1 : 0]}, hold ▸▸ too to skip ahead.`, 2.5); } else alone = 0;
     sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
-    idle = inputs.some((i) => i.dir || i.jump || i.use) ? 0 : idle + 1;
-    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold Use to speed up.' : 'Nothing left to do? Hold Use together to speed up.', 3);
+    idle = inputs.some((i) => i.dir || i.jump || i.fast) ? 0 : idle + 1;
+    if (idle === 150 && game.loop.t < 480) say(mode === 'solo' ? 'Nothing left to do? Hold ▸▸ to skip ahead.' : 'Nothing left to do? Hold ▸▸ together to skip ahead.', 3);
   }
   if (newsLeft > 0 && (newsLeft -= 1 / 60) <= 0) say('');
   if (game.phase === 'won' && ++wonFor === 110) showEnd();
@@ -1283,7 +1275,7 @@ hands.onPad = (what) => {
   if (screen === 'play') { if (hands.kind !== 'keys') hands.setKind('keys'); if (what === 'start') pause(); if (what === 'swap') swapSeat(); return; }
   if (what === 'start' && screen === 'paused') return back();
   const all = [...$(screen).querySelectorAll('button, input')].filter((b) => b.offsetParent !== null), i = all.indexOf(document.activeElement), a = all[i];
-  if (what === 'use') return back();
+  if (what === 'fast') return back();
   if (what === 'jump') return (a || all[0])?.click();
   if (a?.type === 'range' && (what === 'left' || what === 'right')) { a.value = +a.value + (what === 'left' ? -1 : 1); a.dispatchEvent(new Event('input')); return; }
   all[(i + (what === 'up' || what === 'left' ? -1 : 1) + all.length) % all.length]?.focus();

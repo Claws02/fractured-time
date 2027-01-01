@@ -1,7 +1,7 @@
 // Draws a room on a canvas from the state of the rules. It never changes the game.
 import { U, T } from '../rules/tuning.js';
 import { STONE } from '../rules/room.js';
-import { GROUND, OUT, LEFT, WAVE } from '../rules/tape.js';
+import { GROUND, OUT, LEFT } from '../rules/tape.js';
 import { C } from './colors.js';
 
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -211,15 +211,14 @@ export class View {
       for (let n = 1; n <= 5; n++) { const p = i - n * 6; if (p < 0 || tape.f[p] & OUT || Math.abs(tape.x[p] - tape.x[i]) < 120) continue; g.globalAlpha = 0.22 * (1 - n / 6); g.beginPath(); g.arc(tape.x[p] / U, tape.y[p] / U - 0.45, 0.16 - n * 0.015, 0, TAU); g.fill(); }
       g.globalAlpha = 1;
     }
-    let wave = false; for (let n = Math.max(0, i - T.WAVE); n <= i; n++) if (tape.f[n] & WAVE) wave = true;
-    this.figure(tape.world, x, y, { ghost, ground: f & GROUND, left: f & LEFT, moving: tape.x[i] !== tape.x[j], wave });
+    this.figure(tape.world, x, y, { ghost, ground: f & GROUND, left: f & LEFT, moving: tape.x[i] !== tape.x[j] });
   }
   living(b, tape, game, k) {
     if (b.out) return;
     const t = game.loop.t, p = Math.max(0, t - 1), run = game.phase === 'run' && t > 0 && !(tape.f[p] & OUT);
     const x = (run ? lerp(tape.x[p], b.x, k) : b.x) / U, y = (run ? lerp(tape.y[p], b.y, k) : b.y) / U;
     const won = game.phase === 'won';
-    this.figure(b.seat, x, won && !this.calm ? y - Math.abs(Math.sin(this.now * 7 + b.seat)) * 0.22 : y, { ground: b.ground, left: b.face < 0, moving: b.vx !== 0, wave: b.wave > 0 || won, happy: won });
+    this.figure(b.seat, x, won && !this.calm ? y - Math.abs(Math.sin(this.now * 7 + b.seat)) * 0.22 : y, { ground: b.ground, left: b.face < 0, moving: b.vx !== 0, wave: won, happy: won });
   }
   names(game, loop, t, back, k) {
     const g = this.g, px = 1 / this.s, size = clamp(0.34, 15 * px, 0.62);
@@ -251,7 +250,6 @@ export class View {
       const p = (this.now - f.at) / (f.life || 0.6);
       g.globalAlpha = 1 - p;
       if (f.type === 'break') { g.strokeStyle = C.world[f.seat]; g.lineWidth = 0.06; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + noise(i) * 0.5, r = 0.25 + p * 0.9; g.moveTo(f.x + Math.cos(a) * r, f.y - 0.45 + Math.sin(a) * r); g.lineTo(f.x + Math.cos(a) * (r + 0.2), f.y - 0.45 + Math.sin(a) * (r + 0.2)); } g.stroke(); }
-      if (f.type === 'wave') { g.strokeStyle = C.world[f.seat]; g.lineWidth = 0.05; for (let i = 1; i <= 2; i++) { g.beginPath(); g.arc(f.x, f.y - 0.6, 0.35 + p * 0.5 * i, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(f.x, f.y - 0.6, 0.35 + p * 0.5 * i, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); } }
       if (f.type === 'land' || f.type === 'back') { g.fillStyle = C.stoneTop; for (const q of [-1, 1]) { g.beginPath(); g.arc(f.x + q * (0.2 + p * 0.4), f.y - 0.05, 0.07 * (1 - p), 0, TAU); g.fill(); } }
       if (f.type === 'real') { g.strokeStyle = '#fff'; g.lineWidth = 0.05; this.round(f.x - p * 0.25, f.y - p * 0.25, f.w + p * 0.5, 0.5 + p * 0.5, 0.15); g.stroke(); }
       g.globalAlpha = 1;

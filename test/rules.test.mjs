@@ -10,10 +10,10 @@ import { GROUND } from '../src/rules/tape.js';
 import { follower } from '../src/rules/follower.js';
 import { playPlan } from '../tools/plan.mjs';
 
-const N = { dir: 0, jump: false, use: false }, R = { ...N, dir: 1 }, L = { ...N, dir: -1 }, JUMP = { ...N, jump: true }, USE = { ...N, use: true };
+const N = { dir: 0, jump: false, fast: false }, R = { ...N, dir: 1 }, L = { ...N, dir: -1 }, JUMP = { ...N, jump: true }, FF = { ...N, fast: true };
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // Somebody mashing: keeps each choice for a random while.
-function masher(r) { let left = 0, cur = N; return () => { if (left-- <= 0) { left = 2 + Math.floor(r() * 40); cur = { dir: Math.floor(r() * 3) - 1, jump: r() < 0.3, use: r() < 0.1 }; } return cur; }; }
+function masher(r) { let left = 0, cur = N; return () => { if (left-- <= 0) { left = 2 + Math.floor(r() * 40); cur = { dir: Math.floor(r() * 3) - 1, jump: r() < 0.3, fast: r() < 0.1 }; } return cur; }; }
 const [trade, hold] = LEVELS;
 const ticks = (g, n, a = N, b = N) => { for (let i = 0; i < n; i++) g.tick([a, b]); };
 const begin = (g) => { ticks(g, 1); g.tick([JUMP, N]); };
@@ -32,8 +32,7 @@ test('the buttons that were kept replay to the same tape', () => {
   const r = rng(99), g = new Game(trade), a = masher(r), b = masher(r);
   ticks(g, 1); while (g.phase !== 'rewind') g.tick([a(), b()]);
   const lp = new Loop(g.room, [0, 1], [], 1), kept = g.loop.buttons;
-  lp.live.forEach((q) => { q.useHeld = false; });
-  for (let t = 0; t < T.LOOP; t++) lp.step([0, 1].map((s) => ({ dir: (kept[s][t] & 3) - 1, jump: !!(kept[s][t] & 4), use: !!(kept[s][t] & 8) })));
+  for (let t = 0; t < T.LOOP; t++) lp.step([0, 1].map((s) => ({ dir: (kept[s][t] & 3) - 1, jump: !!(kept[s][t] & 4), fast: !!(kept[s][t] & 8) })));
   for (const s of [0, 1]) { assert.equal(lp.mine[s].x.join(), g.tapes[s].x.join()); assert.equal(lp.mine[s].y.join(), g.tapes[s].y.join()); }
 });
 
@@ -43,7 +42,7 @@ test('2,000 loops of random players: nobody in a wall, no ghost breaks by itself
     const r = rng(seed * 31), g = new Game(level), a = masher(r), b = masher(r);
     const fresh = JSON.stringify(g.loop.live) + g.loop.t;
     for (let k = 0; k < 3; k++) {
-      while (g.phase === 'freeze') g.tick([a(), b()].map((i) => ({ ...i, use: false })));
+      while (g.phase === 'freeze') g.tick([a(), b()].map((i) => ({ ...i, fast: false })));
       while (g.phase === 'run') {
         g.tick([a(), b()]);
         for (const q of g.loop.live) if (!q.out) assert.ok(!boxHits(g.room, q.seat, q.inside, g.loop.real, g.loop.open, q.x, q.y), `${level.id} seed ${seed}: in a wall at ${g.loop.t}`);
@@ -173,35 +172,35 @@ test('falling costs about a second and puts you back on solid ground', () => {
 test('the freeze has no limit, and a stick still held does not start the clock', () => {
   const g = new Game(trade);
   ticks(g, 5000); assert.equal(g.phase, 'freeze');
-  ticks(g, 50, USE, N); assert.equal(g.phase, 'freeze');
+  ticks(g, 50, FF, N); assert.equal(g.phase, 'freeze');
   g.tick([R, N]); assert.equal(g.phase, 'run');
   while (g.phase !== 'freeze') g.tick([R, N]);
   ticks(g, 300, R, N); assert.equal(g.phase, 'freeze', 'still holding right');
   ticks(g, 1); g.tick([R, N]); assert.equal(g.phase, 'run');
 });
 
-test('everybody holding Use runs at four times the speed; one alone does not', () => {
+test('everybody holding fast forward runs at four times the speed; one alone does not', () => {
   const g = new Game(trade); begin(g);
-  ticks(g, 60, USE, N); assert.equal(g.fast, false);
-  ticks(g, 1); ticks(g, T.FAST_AFTER, USE, USE); assert.equal(g.fast, true);
-  g.tick([USE, N]); assert.equal(g.fast, false);
+  ticks(g, 60, FF, N); assert.equal(g.fast, false);
+  ticks(g, 1); ticks(g, T.FAST_AFTER, FF, FF); assert.equal(g.fast, true);
+  g.tick([FF, N]); assert.equal(g.fast, false);
 });
 
-test('redo mine: holding Use in the freeze drops only your newest ghost, one per hold', () => {
+test('redo mine: holding fast forward in the freeze drops only your newest ghost, one per hold', () => {
   const g = new Game(trade);
   for (let k = 0; k < 2; k++) { begin(g); finishLoop(g); }
   assert.equal(g.tapes.length, 4);
-  ticks(g, 1); ticks(g, 400, USE, N);
+  ticks(g, 1); ticks(g, 400, FF, N);
   assert.deepEqual(g.tapes.map((t) => [t.seat, t.loop]), [[0, 1], [1, 1], [1, 2]]);
-  ticks(g, 1); ticks(g, T.REDO_HOLD, USE, N);
+  ticks(g, 1); ticks(g, T.REDO_HOLD, FF, N);
   assert.equal(g.ghostsOf(SUN).length, 0); assert.equal(g.ghostsOf(MOON).length, 2);
-  ticks(g, 1); ticks(g, 100, USE, N); assert.equal(g.tapes.length, 2);
+  ticks(g, 1); ticks(g, 100, FF, N); assert.equal(g.tapes.length, 2);
 });
 
-test('Use held from the end of a loop does not drop the ghost that was just made', () => {
+test('Fast forward held from the end of a loop does not drop the ghost that was just made', () => {
   const g = new Game(trade); begin(g);
-  while (g.phase !== 'freeze') g.tick([USE, USE]);
-  ticks(g, 300, USE, USE); assert.equal(g.tapes.length, 2);
+  while (g.phase !== 'freeze') g.tick([FF, FF]);
+  ticks(g, 300, FF, FF); assert.equal(g.tapes.length, 2);
 });
 
 test('three ghosts each is the most; the next run is played but not kept', () => {

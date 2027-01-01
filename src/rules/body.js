@@ -3,8 +3,8 @@ import { U, T } from './tuning.js';
 import { STONE, PIECE, GATE } from './room.js';
 
 export const newBody = (seat, start) => ({
-  seat, x: start.x, y: start.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, memory: 0, jumpHeld: false, useHeld: false,
-  out: 0, safeX: start.x, safeY: start.y, inside: 0, wave: 0,
+  seat, x: start.x, y: start.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, memory: 0, jumpHeld: false,
+  out: 0, safeX: start.x, safeY: start.y, inside: 0,
 });
 
 // Is this tile solid for somebody of this world? `inside` holds pieces they were already standing in when those became real.

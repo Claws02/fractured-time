@@ -7,7 +7,7 @@
 | The squeeze | Your ghost has ten seconds: stay and hold, or move on and do a second job |
 | Scoring | Get home in as few loops as you can. One star for home, two for the fewest possible (2 loops in both rooms, 3 alone) |
 | Players and screens | One screen. Two people: both alive in every loop. Alone: one of the two each loop, and a ghost at its door counts as home |
-| Controls | Walk, hop, Use. Use waves and honks, held in the freeze it takes back your newest ghost, held by everybody it runs the loop at 4x |
+| Controls | Walk, hop, fast forward. Held by everybody it runs the loop at 4x, held in the freeze it takes back your newest ghost |
 | Devices | Two people on one keyboard, two controllers, or two sets of thumbs on one tablet or phone. An upright phone alone gets a close-up with the whole room above it |
 | Home | Two players, Just me, and Rooms and Settings one level down. Behind them the first room plays itself |
 | First minute | 0 s: each stands on their own bridge, *Get everyone home*. 5 s: they fall through the friend's bridge, *That bridge is real only for Moon*. 15 s: rewind, ghosts light the bridges. 60 s: both home |

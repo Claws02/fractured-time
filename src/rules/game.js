@@ -4,7 +4,7 @@ import { T } from './tuning.js';
 import { buildRoom } from './room.js';
 import { Loop } from './loop.js';
 
-const still = Object.freeze({ dir: 0, jump: false, use: false });
+const still = Object.freeze({ dir: 0, jump: false, fast: false });
 
 export class Game {
   // mode: 'two' (both seats alive in every loop) or 'solo' (one person, one seat a loop)
@@ -51,7 +51,7 @@ export class Game {
     return true;
   }
 
-  // inputs[seat] = { dir, jump, use }. Alone, the one person's input is used for whoever they are.
+  // inputs[seat] = { dir, jump, fast }. Alone, the one person's input is used for whoever they are.
   tick(inputs) {
     const at = (s) => (this.mode === 'solo' ? inputs[0] : inputs[s]) || still;
     if (this.phase === 'freeze') {
@@ -59,17 +59,16 @@ export class Game {
       for (const s of this.seats) {
         const i = at(s), moving = !!(i.dir || i.jump);
         if (!moving) this.armed[s] = true; else if (this.armed[s]) go = true;
-        if (!i.use) { this.redoReady[s] = true; this.redo[s] = 0; }
+        if (!i.fast) { this.redoReady[s] = true; this.redo[s] = 0; }
         else if (this.redoReady[s] && (this.mode === 'solo' ? this.tapes.length : this.ghostsOf(s).length)) {
           if (++this.redo[s] >= T.REDO_HOLD) { this.dropNewest(s); return; }
         }
       }
       if (!go) return;
       this.phase = 'run'; this.say('go');
-      for (const b of this.loop.live) b.useHeld = !!at(b.seat).use;
     }
     if (this.phase === 'run') {
-      const held = this.seats.every((s) => at(s).use);
+      const held = this.seats.every((s) => at(s).fast);
       this.fastFor = held ? this.fastFor + 1 : 0;
       this.loop.step(this.seats.map(at));
       this.events.push(...this.loop.events.splice(0));

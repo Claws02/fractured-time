@@ -1,14 +1,14 @@
-// Keys, controllers and thumbs all become the same three things for a seat: direction, hop, use.
+// Keys, controllers and thumbs all become the same three things for a seat: direction, hop, fast forward.
 const KEYS = [
-  { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], use: ['KeyS'] },
-  { left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ArrowUp'], use: ['ArrowDown'] },
+  { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], fast: ['KeyS'] },
+  { left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ArrowUp'], fast: ['ArrowDown'] },
 ];
-const ALONE = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp', 'Space'], use: ['KeyS', 'ArrowDown'] };
+const ALONE = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp', 'Space'], fast: ['KeyS', 'ArrowDown'] };
 
 export class Hands {
   constructor() {
     this.down = new Set(); this.tapped = new Set(); this.solo = false; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
-    this.touch = [0, 1].map(() => ({ dir: 0, jump: false, use: false, jumpTap: false, useTap: false }));
+    this.touch = [0, 1].map(() => ({ dir: 0, jump: false, fast: false, jumpTap: false, fastTap: false }));
     this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = [];
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (this.onKey?.(e)) { e.preventDefault(); return; } if (!e.repeat) { this.down.add(e.code); this.tapped.add(e.code); } });
     addEventListener('keyup', (e) => this.down.delete(e.code));
@@ -17,15 +17,15 @@ export class Hands {
   // After a menu or a rewind: ignore buttons that are still held from before, until they are let go.
   rest() { this.resting = true; }
   setKind(k) { if (k !== this.kind) { this.kind = k; this.onKind?.(k); } }
-  release() { this.down.clear(); this.tapped.clear(); for (const t of this.touch) Object.assign(t, { dir: 0, jump: false, use: false, jumpTap: false, useTap: false }); }
+  release() { this.down.clear(); this.tapped.clear(); for (const t of this.touch) Object.assign(t, { dir: 0, jump: false, fast: false, jumpTap: false, fastTap: false }); }
   // Once a frame: controllers. The first one is Sun, the second is Moon. Button presses also work the menus.
   poll() {
     let list = []; try { list = [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected); } catch { list = []; }
     this.pads = list.slice(0, 2).map((p, i) => {
       const b = (n) => !!p.buttons[n]?.pressed, x = Math.abs(p.axes[0] || 0) > 0.35 ? Math.sign(p.axes[0]) : 0, y = Math.abs(p.axes[1] || 0) > 0.6 ? Math.sign(p.axes[1]) : 0;
-      const now = { dir: b(14) ? -1 : b(15) ? 1 : x, y: b(12) ? -1 : b(13) ? 1 : y, jump: b(0), use: b(2) || b(1) || b(3), start: b(9), swap: b(4) || b(5), any: p.buttons.some((q) => q.pressed) };
+      const now = { dir: b(14) ? -1 : b(15) ? 1 : x, y: b(12) ? -1 : b(13) ? 1 : y, jump: b(0), fast: b(2) || b(1) || b(3), start: b(9), swap: b(4) || b(5), any: p.buttons.some((q) => q.pressed) };
       const was = this.padWas[i] || {}; this.padWas[i] = now;
-      for (const k of ['jump', 'use', 'start', 'swap']) if (now[k] && !was[k]) this.onPad?.(k, i);
+      for (const k of ['jump', 'fast', 'start', 'swap']) if (now[k] && !was[k]) this.onPad?.(k, i);
       if (now.y && now.y !== was.y) this.onPad?.(now.y < 0 ? 'up' : 'down', i);
       if (now.dir && now.dir !== was.dir) this.onPad?.(now.dir < 0 ? 'left' : 'right', i);
       return now;
@@ -37,13 +37,13 @@ export class Hands {
     const k = this.solo ? ALONE : KEYS[seat], on = (names) => names.some((n) => this.down.has(n) || this.tapped.has(n));
     const t = this.touch[this.solo ? 0 : seat], pads = this.solo ? this.pads : [this.pads[seat]].filter(Boolean);
     let dir = (on(k.right) ? 1 : 0) - (on(k.left) ? 1 : 0) || t.dir; for (const p of pads) dir = dir || p.dir;
-    const all = { dir, jump: on(k.jump) || t.jump || t.jumpTap || pads.some((p) => p.jump), use: on(k.use) || t.use || t.useTap || pads.some((p) => p.use) };
-    if (this.resting && seat === 0) this.restUse = [true, true];
+    const all = { dir, jump: on(k.jump) || t.jump || t.jumpTap || pads.some((p) => p.jump), fast: on(k.fast) || t.fast || t.fastTap || pads.some((p) => p.fast) };
+    if (this.resting && seat === 0) this.restBtn = [true, true];
     if (seat === 0) this.resting = false;
-    if (this.restUse?.[seat]) { if (all.jump || all.use) return { ...all, jump: false, use: false }; this.restUse[seat] = false; }
+    if (this.restBtn?.[seat]) { if (all.jump || all.fast) return { ...all, jump: false, fast: false }; this.restBtn[seat] = false; }
     return all;
   }
-  stepped() { this.tapped.clear(); for (const t of this.touch) t.jumpTap = t.useTap = false; }
+  stepped() { this.tapped.clear(); for (const t of this.touch) t.jumpTap = t.fastTap = false; }
 
   // A thumb stick that starts wherever the thumb lands, and stays there.
   stick(el, seat) {

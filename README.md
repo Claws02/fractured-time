@@ -8,15 +8,15 @@ This is the two-player prototype: two short rooms in plain shapes, to find out w
 
 Open `dist/index.html` in a browser, or run `npm start` and open http://localhost:8123/. Nothing to install.
 
-| | Walk | Hop | Use |
+| | Walk | Hop | Fast forward |
 | --- | --- | --- | --- |
 | Sun | A, D | W | S |
 | Moon | ←, → | ↑ | ↓ |
 | Just me | either set | W, ↑ or Space | S or ↓ (Q changes who you are) |
 | Controller | stick | A | X (LB changes who you are) |
-| Touch | thumb pad | Jump | Use |
+| Touch | thumb pad | Jump | ▸▸ |
 
-The first controller is Sun and the second is Moon. Hold Use while time is stopped to redo your last ghost. Hold Use together during a loop to skip ahead.
+The first controller is Sun and the second is Moon. Hold fast forward together during a loop to skip ahead. Hold it while time is stopped to redo your last ghost.
 
 ## Check it
 

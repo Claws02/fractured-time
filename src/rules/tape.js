@@ -1,6 +1,6 @@
 // What a ghost remembers: where somebody was at each step and what they did. Never which buttons they pressed.
 import { T } from './tuning.js';
-export const GROUND = 1, OUT = 2, LEFT = 4, WAVE = 8, JUMPED = 16, LANDED = 32, FELL = 64;
+export const GROUND = 1, OUT = 2, LEFT = 4, JUMPED = 16, LANDED = 32, FELL = 64;
 export class Tape {
   constructor(seat, world, loop) {
     this.seat = seat; this.world = world; this.loop = loop; this.length = 0;

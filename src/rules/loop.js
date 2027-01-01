@@ -1,7 +1,7 @@
 // One ten-second loop: the living, the ghosts, and what is real at this moment.
 import { U, T } from './tuning.js';
 import { newBody, moveBody, supported, piecesInside } from './body.js';
-import { Tape, GROUND, OUT, WAVE, JUMPED, LANDED, FELL } from './tape.js';
+import { Tape, GROUND, OUT, JUMPED, LANDED, FELL } from './tape.js';
 
 export const WORLD_OF_SEAT = [0, 1];
 
@@ -64,18 +64,13 @@ export class Loop {
   step(inputs) {
     if (this.t >= T.LOOP) return;
     const did = this.live.map((b, i) => {
-      const inp = inputs[i], use = !!inp.use && !b.useHeld;
-      b.useHeld = !!inp.use;
-      this.buttons[i][this.t] = (Math.sign(inp.dir | 0) + 1) | (inp.jump ? 4 : 0) | (inp.use ? 8 : 0);
-      let f = 0;
-      if (b.wave > 0) b.wave--;
-      if (use && !b.out) { b.wave = T.WAVE; f |= WAVE; this.say('wave', { seat: b.seat, x: b.x, y: b.y }); }
+      const inp = inputs[i];
+      this.buttons[i][this.t] = (Math.sign(inp.dir | 0) + 1) | (inp.jump ? 4 : 0) | (inp.fast ? 8 : 0);
       const m = moveBody(this.room, b, WORLD_OF_SEAT[b.seat], inp, this.real, this.open);
       if (m) this.say(m, { seat: b.seat, x: b.x, y: b.y });
-      return f | (m === 'jump' ? JUMPED : m === 'land' ? LANDED : m === 'fall' ? FELL : 0);
+      return m === 'jump' ? JUMPED : m === 'land' ? LANDED : m === 'fall' ? FELL : 0;
     });
     this.t++;
-    for (const g of this.ghosts) if (g.alive && g.tape.f[this.t] & WAVE) this.say('wave', { seat: g.tape.seat, ghost: true, x: g.tape.x[this.t], y: g.tape.y[this.t] });
     this.settle();
     this.live.forEach((b, i) => this.mine[i].write(this.t, b, did[i]));
   }

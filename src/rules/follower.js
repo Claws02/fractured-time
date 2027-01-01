@@ -5,11 +5,11 @@ export function follower(text, late = 0) {
   return (body, t) => {
     while (todo.length) {
       const [k, v] = todo[0];
-      if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { dir: 0, jump: false, use: false }; }
+      if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { dir: 0, jump: false, fast: false }; }
       const gap = v * U + U / 2 - body.x, stop = (body.vx * body.vx) / (2 * T.SLOW_DOWN);
       if (Math.abs(gap) < 150 && body.ground) { todo.shift(); continue; }
-      return { dir: Math.abs(gap) <= stop ? 0 : Math.sign(gap), jump: false, use: false };
+      return { dir: Math.abs(gap) <= stop ? 0 : Math.sign(gap), jump: false, fast: false };
     }
-    return { dir: 0, jump: false, use: false };
+    return { dir: 0, jump: false, fast: false };
   };
 }

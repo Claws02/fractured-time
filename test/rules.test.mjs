@@ -7,6 +7,7 @@ import { Loop } from '../src/rules/loop.js';
 import { Game } from '../src/rules/game.js';
 import { insideOf } from '../src/rules/body.js';
 import { GROUND } from '../src/rules/tape.js';
+import { Pair, LEAD, leadFor } from '../src/rules/pair.js';
 import { follower } from '../src/rules/follower.js';
 import { playPlan } from '../tools/plan.mjs';
 
@@ -248,4 +249,29 @@ test('a plate for two needs two, a plate with a sign only its owner, a crossed-o
   on(two.live[0], 1, 5); two.step([N, N]); assert.equal(two.pressed[0], false); assert.equal(two.weight[0], 1); on(two.live[1], 1, 5); two.step([N, N]); assert.equal(two.pressed[0], true); assert.equal(two.open[0], true);
   const own = new Loop(buildRoom(room('name')), [0, 1], [], 1); on(own.live[1], 1, 5); own.step([N, N]); assert.equal(own.pressed[0], false); on(own.live[0], 1, 5); own.step([N, N]); assert.equal(own.pressed[0], true);
   const shut = new Loop(buildRoom(room('shut')), [0, 1], [], 1); shut.step([N, N]); assert.deepEqual(shut.open, [false, false, true]); on(shut.live[0], 1, 7); shut.step([N, N]); assert.deepEqual(shut.open, [true, true, false]);
+});
+
+// Two devices far apart: messages arrive in order but late, and each device's clock runs at its own pace.
+function apart(level, seed, { most = 12, steps = 15000, slow = 0.97 } = {}) {
+  const r = rng(seed), sides = [0, 1].map((me) => ({ me, g: new Game(level), pair: new Pair(me, 4 + Math.floor(r() * 10)), read: masher(r), post: [], log: [] }));
+  let now = 0; const turn = (s) => {
+    const other = sides[1 - s.me]; while (s.post.length && s.post[0].at <= now) { const m = s.post.shift(); assert.ok(s.pair.hear(...m.what)); }
+    const out = s.pair.make(() => ({ ...(r() < 0.03 ? N : s.read()), redo: r() < 0.002 })); if (out) other.post.push({ at: Math.max(now + 1 + Math.floor(r() * most), other.post.at(-1)?.at || 0), what: JSON.parse(JSON.stringify(out)) });
+    const both = s.pair.take(); if (!both) return; s.g.play(both); for (const e of s.g.takeEvents()) if (e.type === 'freeze') s.log.push(s.g.sum()); if (s.g.phase === 'won') s.g.restart();
+  };
+  for (; now < steps; now++) { turn(sides[0]); if (r() < slow) turn(sides[1]); }
+  return sides;
+}
+test('two devices far apart always have the same ghosts', () => {
+  for (let k = 0; k < 24; k++) { const [a, b] = apart(LEVELS[k], 500 + k), n = Math.min(a.log.length, b.log.length); assert.ok(n >= 3, `${LEVELS[k].id}: ${n}`); assert.deepEqual(a.log.slice(0, n), b.log.slice(0, n), LEVELS[k].id); assert.ok(Math.abs(a.pair.at - b.pair.at) < 40); }
+});
+test('odd messages from the other device are refused', () => {
+  const p = new Pair(0, 4); for (const bad of [[0, 'x'], [1, [5]], [0, [1.5]], [0, [-1]], [0, [161604]], [0, Array(61).fill(0)], ['0', [0]], [0, null]]) assert.equal(p.hear(...bad), false);
+  assert.equal(p.hear(0, [161603]), true); p.make(() => ({ x: -100, z: 100, fast: false })); assert.deepEqual(p.take(), [{ x: -100, z: 100, fast: false, redo: false }, { x: 100, z: 100, fast: true, redo: true }]);
+  assert.equal(leadFor(0), 3); assert.equal(leadFor(5000), LEAD.most);
+});
+test('a room can move to another device at a freeze, ghosts and all', () => {
+  const g = new Game(room('both')), r = rng(5), a = masher(r), b = masher(r); while (g.number < 4) g.tick([a(), b()]); while (g.phase !== 'freeze') g.tick([N, N]);
+  const text = JSON.stringify(g.pack()), h = new Game(room('both')); assert.ok(text.length < 60000, `${text.length}`); assert.equal(h.unpack(JSON.parse(text)), true); assert.equal(h.sum(), g.sum()); assert.equal(h.number, 4);
+  for (const bad of [null, {}, { number: 2, seat: 0, tapes: [{}] }, { number: 2, tapes: [{ s: 0, l: 1, d: [[1], [], [], []] }] }, { number: 0, tapes: [] }, { number: 1, tapes: Array(7).fill(g.pack().tapes[0]) }]) assert.equal(new Game(room('both')).unpack(bad), false);
 });

@@ -1,5 +1,10 @@
 # Status
 
+**Jan 1, 2027, evening. New: flat on the table, a TV with phones as remotes, and online play.**
+- Proven here: two devices always have the same ghosts in all 24 rooms, with slow messages too (tests). In a real browser: a room finished with one and with two phones as remotes, several finished online over a real connection between two pages, a friend who drops out and comes back to the same ghosts. Table: finished by a two-thumb robot in 10 of the 13 rooms tried.
+- Not proven: real phones, a real TV, two different home networks. The robot did not finish Walk With Me, Double Shift and Full House on a standing phone, cause not found yet.
+- Some networks keep two devices from talking straight to each other (mobile data most of all). CLAW's relay would carry those, but it does not know this game yet.
+
 **Jan 1, 2027. 24 rooms in 3D, two people or one, on the same private page.** Caleb liked the first eight a lot and asked for many more. The flat version is commit `69ff960`, the eight-room version `f4a83eb`.
 
 ## Proven here, by running it

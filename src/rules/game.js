@@ -3,6 +3,7 @@
 import { T } from './tuning.js';
 import { buildRoom } from './room.js';
 import { Loop } from './loop.js';
+import { packTape, openTape } from './tape.js';
 
 const still = Object.freeze({ x: 0, z: 0, fast: false });
 
@@ -51,6 +52,11 @@ export class Game {
     return true;
   }
 
+  // One step of the clock on the wall: a tick, or several while everybody holds fast forward. redo takes back that player's newest ghost first.
+  play(inputs) {
+    inputs.forEach((i, s) => { if (i.redo) this.dropNewest(this.mode === 'solo' ? this.seat : s); });
+    for (let n = this.fast ? T.FAST : 1; n > 0; n--) this.tick(inputs);
+  }
   // inputs[seat] = { x, z, fast }. Alone, the one person's input is used for whoever they are.
   tick(inputs) {
     const at = (s) => (this.mode === 'solo' ? inputs[0] : inputs[s]) || still;
@@ -86,6 +92,14 @@ export class Game {
       this.toFreeze(); this.say('freeze');
     }
   }
+  // Everything needed to carry on from this freeze on another device, and a number that is the same only if both have the same ghosts.
+  pack() { return { number: this.number, seat: this.seat, tapes: this.tapes.map(packTape) }; }
+  unpack(save) {
+    const tapes = Array.isArray(save?.tapes) && save.tapes.length <= T.GHOSTS_EACH * 2 && save.tapes.map(openTape);
+    if (!tapes || tapes.includes(null) || !Number.isInteger(save.number) || save.number < 1 || save.number > 1e6) return false;
+    this.tapes = tapes; this.number = save.number; this.seat = save.seat === 1 && this.mode === 'solo' ? 1 : 0; this.toFreeze(); return true;
+  }
+  sum() { let h = this.number; for (const t of this.tapes) for (const a of [t.x, t.y, t.z, t.f]) for (let i = 0; i < a.length; i++) h = (Math.imul(h, 31) + a[i]) | 0; return h; }
   // Attempts are free: only the loops whose ghosts are still here count, plus this one.
   loopsUsed() { return new Set(this.tapes.map((t) => t.loop)).size + 1; }
   win() {

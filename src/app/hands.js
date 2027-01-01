@@ -9,7 +9,7 @@ export class Hands {
   constructor() {
     this.down = new Set(); this.tapped = new Set(); this.solo = false; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     this.touch = [0, 1].map(() => ({ x: 0, z: 0, fast: false }));
-    this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = []; this.wait = [false, false];
+    this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = []; this.wait = [false, false]; this.remote = [null, null]; // remote: phones that are the controllers of this screen
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (this.onKey?.(e)) { e.preventDefault(); return; } if (!e.repeat) { this.down.add(e.code); this.tapped.add(e.code); } });
     addEventListener('keyup', (e) => this.down.delete(e.code));
     addEventListener('blur', () => this.release());
@@ -39,16 +39,18 @@ export class Hands {
     const t = this.touch[this.solo ? 0 : seat], pads = this.solo ? this.pads : [this.pads[seat]].filter(Boolean);
     let x = ((on(k.r) ? 1 : 0) - (on(k.l) ? 1 : 0)) * 100, z = ((on(k.d) ? 1 : 0) - (on(k.u) ? 1 : 0)) * 100;
     if (!x && !z) { x = t.x; z = t.z; } for (const p of pads) if (!x && !z) { x = p.x; z = p.z; }
-    let fast = on(k.fast) || t.fast || pads.some((p) => p.fast);
+    const far = this.remote[seat]; if (far && !x && !z) { x = far.x; z = far.z; }
+    let fast = !!far?.fast || on(k.fast) || t.fast || pads.some((p) => p.fast);
     if (this.wait[seat]) { if (fast) fast = false; else this.wait[seat] = false; }
     return { x, z, fast };
   }
   stepped() { this.tapped.clear(); }
 
-  // A thumb stick that starts wherever the thumb lands, and stays there.
-  stick(el, seat) {
+  // A thumb stick that starts wherever the thumb lands, and stays there. The push is the way the thumb goes on the glass, also when
+  // the stick is drawn turned (degrees, for somebody at the other end of the table).
+  stick(el, seat, turned = () => 0) {
     const knob = el.querySelector('i'), ring = el.querySelector('b'), t = this.touch[seat]; let id = null, x0 = 0, y0 = 0;
-    const put = (e, x, y) => { const r = el.getBoundingClientRect(); e.style.left = `${x - r.left}px`; e.style.top = `${y - r.top}px`; };
+    const put = (e, x, y) => { const r = el.getBoundingClientRect(), a = turned() * Math.PI / 180, dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2; e.style.left = `${el.offsetWidth / 2 + dx * Math.cos(a) + dy * Math.sin(a)}px`; e.style.top = `${el.offsetHeight / 2 - dx * Math.sin(a) + dy * Math.cos(a)}px`; };
     el.addEventListener('pointerdown', (e) => {
       if (id !== null) return; e.preventDefault(); this.setKind('touch'); id = e.pointerId; try { el.setPointerCapture(id); } catch { /* the finger is already gone */ }
       x0 = e.clientX; y0 = e.clientY; put(ring, x0, y0); put(knob, x0, y0); el.classList.add('held');

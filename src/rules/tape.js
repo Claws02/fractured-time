@@ -8,3 +8,12 @@ export class Tape {
   }
   write(t, b, inside) { this.x[t] = b.x; this.y[t] = b.y; this.z[t] = b.z; this.f[t] = (b.firm && !b.out ? GROUND : 0) | (b.out ? OUT : 0) | (inside ? INSIDE : 0); this.length = t; }
 }
+// A tape as plain numbers, to send to another device: where it starts, then each step's change. openTape refuses anything that isn't one.
+const LANES = ['x', 'y', 'z', 'f'];
+export const packTape = (t) => ({ s: t.seat, l: t.loop, d: LANES.map((k) => Array.from(t[k], (v, i) => (i ? v - t[k][i - 1] : v))) });
+export function openTape(p) {
+  if (!p || (p.s !== 0 && p.s !== 1) || !Number.isInteger(p.l) || p.l < 1 || p.l > 1e6 || !Array.isArray(p.d) || p.d.length !== 4) return null;
+  const t = new Tape(p.s, p.s, p.l);
+  for (let k = 0; k < 4; k++) { const d = p.d[k], to = t[LANES[k]]; if (!Array.isArray(d) || d.length !== T.LOOP + 1) return null; for (let i = 0, v = 0; i < d.length; i++) { if (!Number.isInteger(d[i]) || Math.abs(v += d[i]) > 1e6) return null; to[i] = v; } }
+  t.length = T.LOOP; return t;
+}

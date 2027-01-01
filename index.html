@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Fractured Time prototype</title>
-<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. 24 small rooms that bring in one idea at a time, for two people on one screen or one person alone, with keyboard, controllers or touch.">
+<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. 24 small rooms that bring in one idea at a time, for two people on one screen, across a table, online, or on a TV with phones as the remotes, or one person alone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src wss: https://claw-turn.calebtlawson.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#25244f">
 <link rel="stylesheet" href="css/game.css">
 </head>
@@ -15,11 +15,11 @@
 <main id="play" hidden>
   <header id="top">
     <div id="where"><b id="roomName"></b><span id="loopNo"></span></div>
-    <div id="clock" role="timer"><span id="secs">10</span><div id="bar"><i></i></div></div>
+    <div id="clock" role="timer"><span class="secs">10</span><div class="bar"><i></i></div></div>
     <button id="pauseBtn" type="button" aria-label="Pause"><i></i><i></i></button>
   </header>
   <div id="field"></div>
-  <p id="news" aria-live="polite"></p>
+  <p id="news" class="news" aria-live="polite"></p>
   <footer id="hands"></footer>
 </main>
 
@@ -29,14 +29,56 @@
   <div id="menu">
     <button id="play1" class="main" type="button">Just me</button>
     <button id="play2" type="button">Two players</button>
+    <button id="linkBtn" type="button">TV and online</button>
     <button id="roomsBtn" type="button">Rooms</button>
     <button id="setBtn" type="button">Settings</button>
   </div>
 </section>
 
+<section id="how" class="screen panel" hidden>
+  <h2>Two players, one screen</h2>
+  <button id="onTable" type="button"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="16" y="3" width="32" height="34" rx="5"/><circle cx="32" cy="10" r="4"/><circle cx="32" cy="30" r="4"/><path d="M4 20h7M53 20h7" /></svg><span><b>Flat on the table</b>A joystick at each end, one for each of you</span></button>
+  <button id="sideBySide" type="button"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="3" width="52" height="34" rx="5"/><circle cx="15" cy="29" r="4"/><circle cx="49" cy="29" r="4"/></svg><span><b>Side by side</b>Both joysticks along the bottom</span></button>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="link" class="screen panel" hidden>
+  <h2>TV and online</h2>
+  <div id="canLink">
+    <button id="asTv" type="button"><span><b>Use this screen as the TV</b>Your phones become the remotes</span></button>
+    <button id="asHost" type="button"><span><b>Play online with a friend</b>Each of you on your own screen</span></button>
+    <form id="joinForm"><label for="joinCode">Got a code?</label><div><input id="joinCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="4" placeholder="ABCD"><button id="joinBtn" type="submit">Join</button></div></form>
+    <p id="joinNote" role="status"></p>
+  </div>
+  <div id="cantLink"><p>This copy of the game can’t talk to other screens. The one on the web can.</p><p><a id="webLink" target="_blank" rel="noopener">Open the web version</a></p></div>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <h2 id="lobbyTitle"></h2>
+  <canvas id="qr" role="img" aria-label="A code to scan with a phone’s camera"></canvas>
+  <p id="lobbyCode"><span>Code</span> <b></b></p>
+  <p id="lobbyText" role="status"></p>
+  <ul id="lobbyPeople"></ul>
+  <div id="lobbyMenu">
+    <button id="lobbyGo" class="main" type="button">Play</button>
+    <button id="share" type="button">Send the link</button>
+    <button id="lobbyRooms" type="button">Pick a room</button>
+    <button id="lobbyLeave" type="button">Leave</button>
+  </div>
+</section>
+
+<section id="pad" class="screen" hidden>
+  <header><span id="padWho"></span><span id="padRoom"></span><button id="padLeave" type="button">Leave</button></header>
+  <p id="padNews" role="status"></p>
+  <div id="padMenu"></div>
+  <div id="padRow"><button id="padRedo" type="button">Redo mine</button><button id="padSwap" type="button"></button><button id="padPause" type="button">Pause</button></div>
+  <div id="padHands"></div>
+</section>
+
 <section id="rooms" class="screen panel" hidden>
   <h2>Rooms</h2>
-  <div class="row"><button id="asTwo" type="button">Two players</button><button id="asOne" type="button">Just me</button></div>
+  <div class="row" id="roomsFor"><button id="asTwo" type="button">Two players</button><button id="asOne" type="button">Just me</button></div>
   <div id="roomList"></div>
   <button class="back" type="button">Back</button>
 </section>
@@ -52,8 +94,10 @@
 
 <section id="paused" class="screen panel" hidden>
   <h2>Paused</h2>
+  <p id="pausedText" role="status"></p>
   <button id="resume" class="main" type="button">Resume</button>
   <button id="restart" type="button">Restart room</button>
+  <button id="flip" type="button"></button>
   <button id="pauseSet" type="button">Settings</button>
   <button id="quit" type="button">Quit to home</button>
 </section>

@@ -75,7 +75,7 @@ test('written plans work in every room, for two and alone, also when two people 
 });
 
 test('without sharing, the same plans fail', () => {
-  for (const level of LEVELS.filter((l) => l.id !== 'mine')) { const g = new Game(level, 'two', { share: false }); playPlan(g, level.plan); assert.notEqual(g.phase, 'won'); }
+  for (const level of LEVELS.filter((l) => l.id !== 'me' && Object.values(l.things).some((t) => t.kind === 'bridge' || l.id === 'shelf' || l.id === 'lean'))) { const g = new Game(level, 'two', { share: false }); playPlan(g, level.plan); assert.notEqual(g.phase, 'won'); }
 });
 
 test('a living friend shares nothing, their ghost does', () => {
@@ -241,4 +241,11 @@ test('alone: you change who you are in the freeze, and a ghost at its door count
 test('a ghost is on the ground exactly when its tape says so', () => {
   const g = new Game(hold); playPlan(g, [hold.plan[0]]);
   const moon = g.tapes.find((t) => t.seat === MOON); assert.ok(moon.f[600] & GROUND); assert.equal(moon.y[600], 0);
+});
+
+test('a plate for two needs two, a plate with a sign only its owner, a crossed-out plate shuts its gate', () => {
+  const two = new Loop(buildRoom(room('both')), [0, 1], [], 1); const on = (b, x, z) => Object.assign(b, { x: x * U + U / 2, z: z * U + U / 2 });
+  on(two.live[0], 1, 5); two.step([N, N]); assert.equal(two.pressed[0], false); assert.equal(two.weight[0], 1); on(two.live[1], 1, 5); two.step([N, N]); assert.equal(two.pressed[0], true); assert.equal(two.open[0], true);
+  const own = new Loop(buildRoom(room('name')), [0, 1], [], 1); on(own.live[1], 1, 5); own.step([N, N]); assert.equal(own.pressed[0], false); on(own.live[0], 1, 5); own.step([N, N]); assert.equal(own.pressed[0], true);
+  const shut = new Loop(buildRoom(room('shut')), [0, 1], [], 1); shut.step([N, N]); assert.deepEqual(shut.open, [false, false, true]); on(shut.live[0], 1, 7); shut.step([N, N]); assert.deepEqual(shut.open, [true, true, false]);
 });

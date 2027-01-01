@@ -1,4 +1,5 @@
-// A computer player that follows a written plan: "w2.5" wait until 2.5 s, "g3,4" walk to column 3, row 4, "g3,4,1" the same one floor up.
+// A computer player that follows a written plan: "w2.5" wait until 2.5 s, "g3,4" walk to column 3, row 4, "g3,4,1" the same one floor up,
+// "p0,-1,4" push that way (here: away from you) until 4 s, to lean on a wall.
 // It finds its own way over anything that could ever be walked on, and waits where a lift or a bridge isn't ready.
 import { U, T } from './tuning.js';
 import { STONE, PIECE, LIFT, STAIR } from './room.js';
@@ -37,11 +38,12 @@ export function route(nodes, from, to) {
 }
 const still = { x: 0, z: 0, fast: false };
 export function follower(room, world, text, late = 0) {
-  const todo = text.split(/\s+/).filter(Boolean).map((w) => (w[0] === 'w' ? ['w', +w.slice(1)] : ['g', w.slice(1).split(',').map(Number)])), nodes = ways(room, world); let path = null;
+  const todo = text.split(/\s+/).filter(Boolean).map((w) => (w[0] === 'w' ? ['w', +w.slice(1)] : [w[0], w.slice(1).split(',').map(Number)])), nodes = ways(room, world); let path = null;
   return (b, t) => {
     while (todo.length) {
       const [k, v] = todo[0];
       if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return still; }
+      if (k === 'p') { if (t >= Math.round(v[2] * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { x: v[0] * 100, z: v[1] * 100, fast: false }; }
       if (b.out || !b.ground) { path = null; return still; }
       if (!path) { const from = `${Math.floor(b.x / U)},${Math.floor(b.z / U)},${Math.round(b.y / U)}`, to = `${v[0]},${v[1]},${v[2] || 0}`; path = nodes.has(from) ? route(nodes, from, to) : null; if (!path) return still; }
       if (!path.length) { path = null; todo.shift(); continue; }

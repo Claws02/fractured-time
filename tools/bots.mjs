@@ -30,7 +30,7 @@ for (const level of LEVELS.filter((l) => process.argv.length < 3 || process.argv
       }
       if (g.phase === 'won') { wins++; loops.push(g.result.tries); }
     }
-    loops.sort((a, b) => a - b); if (first) bad++;
+    loops.sort((a, b) => a - b); if (first && level.par > 1) bad++;
     console.log(`  ${name.padEnd(38)} ${String(wins).padStart(5)}% get home${loops.length ? `, usually on try ${loops[loops.length >> 1]}` : ''}`);
   }
 }

@@ -1,6 +1,6 @@
 // Joins the rules to the screen, the sound and the players' hands. Screens: home, rooms, settings, play, paused, end.
 import { T } from '../rules/tuning.js';
-import { LEVELS } from '../rules/levels.js';
+import { LEVELS, PARTS } from '../rules/levels.js';
 import { Game } from '../rules/game.js';
 import { follower } from '../rules/follower.js';
 import { View } from './view.js';
@@ -46,6 +46,7 @@ function openSettings(back) {
 function openRooms() {
   const list = $('roomList'); list.replaceChildren();
   LEVELS.forEach((l, i) => {
+    if (i % 8 === 0) list.append(el('h3', '', PARTS[i / 8]));
     const b = el('button'), n = store.stars[`${l.id}-${mode}`] || 0, marks = el('span', 'marks'); b.type = 'button'; marks.append(star(n > 0), star(n > 1)); b.setAttribute('aria-label', `${i + 1}. ${l.name}, ${n} of 2 stars`);
     b.append(el('b', '', `${i + 1}. ${l.name}`), marks); b.onclick = () => start(i, mode); list.append(b);
   });
@@ -57,11 +58,12 @@ function back() {
   else if (screen === 'paused') show('play'); else if (screen === 'play') pause(); else if (screen === 'end') goHome();
 }
 const star = (on) => svg([{ d: 'M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z', fill: on ? C.ink : 'none', stroke: on ? C.ink : C.quiet, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }]);
+const loops = (n) => (n === 1 ? 'one loop' : `${n} loops`);
 function showEnd() {
   const r = game.result, id = `${LEVELS[index].id}-${mode}`, lastRoom = index === LEVELS.length - 1;
   store.stars[id] = Math.max(store.stars[id] || 0, r.stars); save(store);
   $('stars').replaceChildren(star(true), star(r.stars > 1)); $('stars').setAttribute('aria-label', r.stars > 1 ? 'Two stars of two' : 'One star of two');
-  $('score').textContent = r.stars > 1 ? `Home in ${r.used} loops, the fewest possible.${r.tries > r.used ? ` It took ${r.tries} tries, and tries are free.` : ''}` : `Home in ${r.used} loops. The fewest possible is ${r.par}.`;
+  $('score').textContent = r.stars > 1 ? `Home in ${loops(r.used)}, the fewest possible.${r.tries > r.used ? ` It took ${r.tries} tries, and tries are free.` : ''}` : `Home in ${loops(r.used)}. The fewest possible is ${r.par}.`;
   $('next').textContent = lastRoom ? 'Home' : 'Next room'; $('endHome').hidden = lastRoom;
   show('end');
 }
@@ -127,7 +129,7 @@ function react() {
     if (e.type === 'lift' || e.type === 'swing') sound.play('motor');
     if (e.type === 'press') sound.play('press');
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
-    if (e.type === 'chalk') say(`That bridge is only there for ${NAME[1 - e.seat]}.`, 3.5);
+    if (e.type === 'chalk') say(`That’s only there for ${NAME[1 - e.seat]}.`, 3.5);
     if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${{ gate: 'the gate was shut', wall: 'the lift was in its way', floor: 'its floor wasn’t there' }[e.why]}.`, 5);
     if (e.type === 'go') { say(''); skipSaid = skipTold >= 4; idle = 0; sound.beat = -1; refreshHands(); }
     if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }

@@ -6,7 +6,8 @@ const b = await open(), url = `${b.url}dist/index.html`; let bad = 0;
 const check = (ok, text) => { console.log(`${ok ? 'ok ' : 'BAD'} ${text}`); if (!ok) bad++; };
 const state = (p) => p.evaluate(() => { const { game: g, screen } = globalThis.fracturedTime; return g ? { screen, phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, seats: g.seats, live: g.loop.live.map((q) => ({ x: q.x / 960, z: q.z / 960, vx: q.vx, vz: q.vz })), result: g.result, room: g.level.id } : { screen }; });
 // The written plans say where to walk; the walking itself is done with real keys and real touches.
-const look = (p) => p.evaluate(() => { const { game: g } = fracturedTime, m = globalThis.minds; return { phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, room: g.level.id, want: g.phase === 'run' ? g.loop.live.map((b, i) => { const w = m[i](b, g.loop.t); return [w.x, w.z]; }) : [], result: g.result }; });
+// The walker looks two steps ahead, since a key press takes that long to arrive.
+const look = (p) => p.evaluate(() => { const { game: g } = fracturedTime, m = globalThis.minds; return { phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, room: g.level.id, want: g.phase === 'run' ? g.loop.live.map((b, i) => { const w = m[i](b.ground ? { ...b, x: b.x + b.vx * 2, z: b.z + b.vz * 2 } : b, g.loop.t); return [w.x, w.z]; }) : [], result: g.result }; });
 async function playPlan(p, plan, solo, hand, pictures = '') {
   let s;
   for (let k = 0; k < plan.length; k++) {
@@ -38,19 +39,19 @@ async function touches(p) {
 }
 const LEVELS = (await import('../src/rules/levels.js')).LEVELS;
 const only = want.filter((w) => LEVELS.some((l) => l.id === w)), rooms = only.length ? LEVELS.filter((l) => only.includes(l.id)) : LEVELS;
-const goTo = async (p, l, solo, press) => { await p[press]('#roomsBtn'); await p[press](solo ? '#asOne' : '#asTwo'); await p[press](`#roomList button:nth-child(${LEVELS.indexOf(l) + 1})`); };
+const goTo = async (p, l, solo, press) => { await p[press]('#roomsBtn'); await p[press](solo ? '#asOne' : '#asTwo'); await p[press](`#roomList button >> nth=${LEVELS.indexOf(l)}`); };
 const won = (s, l, solo) => s.phase === 'won' && s.result.used === (solo ? l.soloPar : l.par);
 
 const end = async (p, press) => { await p.waitForSelector('#end:not([hidden])', { timeout: 20000 }); };
 if (run('keys')) {
   const p = await page(b.browser, url, 1280, 720);
-  for (const l of rooms) { await goTo(p, l, false, 'click'); const s = await playPlan(p, l.plan, false, keyboard(p, false), 'keys'); check(won(s, l), `two people on one keyboard finish ${l.name} in ${s.result?.used} loops`); if (s.phase !== 'won') { await p.screenshot({ path: `${shots}/keys-${l.id}-failed.png` }); await p.click('#pauseBtn'); await p.click('#quit'); continue; } await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/keys-${l.id}-won.png` }); await end(p); await p.screenshot({ path: `${shots}/keys-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); check((await state(p)).screen === 'home', 'and back home'); }
+  for (const l of rooms) { await goTo(p, l, false, 'click'); const s = await playPlan(p, l.plan, false, keyboard(p, false), 'keys'); check(won(s, l), `two people on one keyboard finish ${l.name}, loops: ${s.result?.used}`); if (s.phase !== 'won') { await p.screenshot({ path: `${shots}/keys-${l.id}-failed.png` }); await p.click('#pauseBtn'); await p.click('#quit'); continue; } await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/keys-${l.id}-won.png` }); await end(p); await p.screenshot({ path: `${shots}/keys-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); check((await state(p)).screen === 'home', 'and back home'); }
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
 }
 for (const [name, w, h] of [['keyboard', 1280, 720], ['sideways', 852, 393], ['upright', 393, 852]]) {
   if (want.length && !want.includes(name === 'keyboard' ? 'solo' : name)) continue;
   const touch = name !== 'keyboard', press = touch ? 'tap' : 'click', p = await page(b.browser, url, w, h, touch);
-  for (const l of rooms) { await goTo(p, l, true, press); const s = await playPlan(p, l.soloPlan, true, touch ? await touches(p) : keyboard(p, true), touch ? `touch-${name}` : ''); check(won(s, l, true), `one person, ${touch ? `thumbs, phone ${name}` : 'keyboard'}, finishes ${l.name} in ${s.result?.used} loops`); if (s.phase !== 'won') { await p[press]('#pauseBtn'); await p[press]('#quit'); continue; } await end(p); await p.screenshot({ path: `${shots}/solo-${name}-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); }
+  for (const l of rooms) { await goTo(p, l, true, press); const s = await playPlan(p, l.soloPlan, true, touch ? await touches(p) : keyboard(p, true), touch ? `touch-${name}` : ''); check(won(s, l, true), `one person, ${touch ? `thumbs, phone ${name}` : 'keyboard'}, finishes ${l.name}, loops: ${s.result?.used}`); if (s.phase !== 'won') { await p[press]('#pauseBtn'); await p[press]('#quit'); continue; } await end(p); await p.screenshot({ path: `${shots}/solo-${name}-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); }
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
 }
 // Two pretend controllers, seen by the page exactly as the browser reports real ones.
@@ -80,7 +81,7 @@ if (run('screens')) {
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); check((await state(p)).screen === 'paused', 'leaving the page pauses'); await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
   await p.click('#restart'); check((await state(p)).n === 1, 'restart gives the first loop again'); await p.keyboard.press('Escape'); await p.click('#quit'); await p.click('#roomsBtn'); await pic('rooms');
   // a ghost that breaks: Hold the Door, Moon's ghost without Sun's
-  await p.click('#asTwo'); await p.click('#roomList button:nth-child(3)'); await playPlan(p, LEVELS[2].plan.slice(0, 1), false, keyboard(p, false)); await phase('freeze'); await p.click('.s0 .redo'); await p.keyboard.press('KeyW'); await p.waitForFunction(() => fracturedTime.game.loop.ghosts.some((g) => !g.alive)); await p.waitForTimeout(150); await pic('broken'); check((await p.textContent('#news')).includes('the gate was shut'), 'says why a ghost broke');
+  await p.click('#asTwo'); await p.click('#roomList button >> nth=2'); await playPlan(p, LEVELS[2].plan.slice(0, 1), false, keyboard(p, false)); await phase('freeze'); await p.click('.s0 .redo'); await p.keyboard.press('KeyW'); await p.waitForFunction(() => fracturedTime.game.loop.ghosts.some((g) => !g.alive)); await p.waitForTimeout(150); await pic('broken'); check((await p.textContent('#news')).includes('the gate was shut'), 'says why a ghost broke');
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
   // two people on one touch screen at the same time
   const q = await page(b.browser, url, 1180, 820, true); await q.tap('#play2'); const c = await q.context().newCDPSession(q), at = async (sel) => { const r = await q.locator(sel).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, A = await at('.s0 .stick'), B = await at('.s1 .stick');

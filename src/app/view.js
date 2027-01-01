@@ -6,7 +6,7 @@ import { C } from './colors.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
 const noise = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-const FONT = '"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
+const OPEN = new THREE.Color('#9ff0c6'), FONT = '"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
 const mat = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...more });
 const flat = (color, more = {}) => new THREE.MeshBasicMaterial({ color, ...more });
 
@@ -21,6 +21,10 @@ function signPicture(world, color) {
 // A plate and whatever it moves carry the same symbol.
 const SYMBOLS = [(g) => { g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill(); }, (g) => { g.beginPath(); g.moveTo(0, -36); g.lineTo(36, 28); g.lineTo(-36, 28); g.closePath(); g.fill(); }, (g) => { g.fillRect(-28, -28, 56, 56); }, (g) => { g.beginPath(); g.moveTo(0, -38); g.lineTo(38, 0); g.lineTo(0, 38); g.lineTo(-38, 0); g.closePath(); g.fill(); }];
 const symbolPicture = (list, color) => paint(128 * list.length, 128, (g) => { g.fillStyle = color; list.forEach((n, i) => { g.save(); g.translate(64 + i * 128, 64); SYMBOLS[n % 4](g); g.restore(); }); });
+// On a gate: filled symbols open it, crossed-out ones shut it.
+const gatePicture = (needs, shut) => paint(128 * (needs.length + shut.length), 128, (g) => { [...needs, ...shut].forEach((n, i) => { g.save(); g.translate(64 + i * 128, 64); const no = i >= needs.length; g.fillStyle = no ? '#8c3b4a' : C.greenDeep; SYMBOLS[n % 4](g); if (no) { for (const [w, c] of [[30, C.trim], [14, '#8c3b4a']]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(-44, 44); g.lineTo(44, -44); g.stroke(); } } g.restore(); }); });
+// On a plate: its symbol, and below it two dots if it needs two, or the sign of the only one it listens to.
+const platePicture = (n, two, sign) => paint(128, 128, (g) => { g.fillStyle = '#12352a'; const more = two || sign; g.save(); g.translate(64, more ? 42 : 64); g.scale(more ? 0.8 : 1, more ? 0.8 : 1); SYMBOLS[n % 4](g); g.restore(); if (two) for (const x of [44, 84]) { g.beginPath(); g.arc(x, 100, 13, 0, TAU); g.fill(); } if (sign) g.drawImage(sign, 38, 74, 52, 52); });
 function tag(text, color, size = 1) {
   const t = paint(40 + text.length * 34, 64, (g, w, h) => { g.fillStyle = 'rgba(13,17,32,.84)'; g.beginPath(); g.roundRect(0, 0, w, h, 20); g.fill(); g.fillStyle = color; g.font = `700 42px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.userData.w = t.image.width / 64; s.userData.size = size; s.renderOrder = 20; return s;
@@ -76,7 +80,7 @@ export class View {
     for (let z = 0; z < room.D; z++) for (let x = 0; x < room.W; x++) for (const c of at(x, z)) if (c.kind === 0) {
       const top = c.hi / U, thin = c.id === 1, f = Math.round(top), h = thin ? 0.19 : f > 0 ? 1 : 0.42;
       const covered = at(x, z).some((q) => q.kind === 0 && q.lo === c.hi && q.id !== 1);
-      if (!covered) tops.push([x + 0.5, top - 0.05, z + 0.5, 1.002, 0.1, 1.002, (x + z) % 2 + (f > 0 ? 2 : 0)]);
+      if (!covered) tops.push([x + 0.5, top - 0.05, z + 0.5, 1.002, 0.1, 1.002, (x + z) % 2 + Math.min(f, 2) * 2]);
       sides.push([x + 0.5, top - 0.1 - (h - 0.1) / 2, z + 0.5, 1, h - 0.1, 1]);
       if (f === 0) { const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => x + a >= 0 && x + a < room.W && z + b >= 0 && z + b < room.D && at(x + a, z + b).some((q) => q.kind === 0 && q.hi === 0)).length, d = 0.25 + near * 0.16 + noise(x * 7 + z * 13) * 0.3; unders.push([x + 0.5, -0.42 - d / 2, z + 0.5, 0.86 - (4 - near) * 0.05, d, 0.86 - (4 - near) * 0.05]); }
     }
@@ -103,14 +107,14 @@ export class View {
     // plates, and the things they move
     const symbol = (list, color, size, x, y, z) => decal(symbolPicture(list, color), size, x, y, z, list.length);
     this.plates = room.plates.map((p, i) => {
-      const g = new THREE.Group(), round = p.kind === 'button', m = mat(C.green, { emissive: C.green, emissiveIntensity: 0.1 }), pad = mesh(round ? new THREE.CylinderGeometry(0.34, 0.38, 0.2, 28) : box(0.74, 0.16, 0.74), m, 0, 0.08, 0), rim = mesh(round ? new THREE.CylinderGeometry(0.46, 0.46, 0.05, 28) : box(0.94, 0.05, 0.94), mat(C.greenDeep), 0, 0.02, 0), s = symbol([i], '#12352a', 0.46, 0, round ? 0.19 : 0.17, 0); pad.add(s); s.position.y = round ? 0.105 : 0.085;
+      const g = new THREE.Group(), round = p.kind === 'button', mine = p.owner !== undefined, tint = mine ? C.world[p.owner] : C.green, m = mat(tint, { emissive: tint, emissiveIntensity: 0.1 }), pad = mesh(round ? new THREE.CylinderGeometry(0.34, 0.38, 0.2, 28) : box(0.74, 0.16, 0.74), m, 0, 0.08, 0), rim = mesh(round ? new THREE.CylinderGeometry(0.46, 0.46, 0.05, 28) : box(0.94, 0.05, 0.94), mat(mine ? C.deep[p.owner] : C.greenDeep), 0, 0.02, 0), s = decal(platePicture(i, p.two, mine && this.darkSigns[p.owner].image), p.two || mine ? 0.68 : 0.46, 0, round ? 0.19 : 0.17, 0); pad.add(s); s.position.y = round ? 0.105 : 0.085;
       g.add(pad, rim); g.position.set(p.x + 0.5, p.f, p.z + 0.5); w.add(g); return { pad, m, v: 0, round };
     });
     this.gates = room.gates.map((q) => q.cells.map(([x, z]) => {
       const g = new THREE.Group(), side = at(x - 1, z).some((c) => c.hi === (q.f + 1) * U) || at(x + 1, z).some((c) => c.hi === (q.f + 1) * U) || !at(x - 1, z).length, bars = new THREE.Group(), m = mat(C.green, { emissive: C.green, emissiveIntensity: 0.25 });
       for (let i = 0; i < 4; i++) bars.add(mesh(box(0.1, 0.98, 0.1), m, -0.33 + i * 0.22, 0.49, 0)); bars.add(mesh(box(0.86, 0.09, 0.12), m, 0, 0.3, 0), mesh(box(0.86, 0.09, 0.12), m, 0, 0.75, 0));
-      const post = mat(C.trim); g.add(mesh(box(0.12, 1.16, 0.3), post, -0.46, 0.58, 0), mesh(box(0.12, 1.16, 0.3), post, 0.46, 0.58, 0), mesh(box(1.06, 0.14, 0.34), post, 0, 1.2, 0)); const s = symbol(q.needs, C.greenDeep, 0.34, 0, 1.28, 0); g.add(s, bars);
-      g.position.set(x + 0.5, q.f, z + 0.5); if (!side) g.rotation.y = Math.PI / 2; w.add(g); return { bars, m, v: 0 };
+      const post = mat(C.trim), beam = mat(C.trim); g.add(mesh(box(0.12, 1.16, 0.3), post, -0.46, 0.58, 0), mesh(box(0.12, 1.16, 0.3), post, 0.46, 0.58, 0), mesh(box(1.06, 0.14, 0.5), beam, 0, 1.2, 0)); const s = decal(gatePicture(q.needs, q.shut), 0.46, 0, 1.28, 0, q.needs.length + q.shut.length); if (!side) { const two = q.needs.length + q.shut.length > 1; s.rotation.z = -Math.PI / 2; if (two) s.scale.setScalar(0.55); } g.add(s, bars);
+      g.position.set(x + 0.5, q.f, z + 0.5); if (!side) g.rotation.y = Math.PI / 2; w.add(g); return { bars, m, beam, v: 0 };
     }));
     this.lifts = room.lifts.map((l) => {
       const g = new THREE.Group(), [[x, z]] = l.cells, m = mat(C.green, { emissive: C.green, emissiveIntensity: 0.1 }); g.add(mesh(box(0.94, 0.14, 0.94), mat(C.trim), 0, -0.07, 0), mesh(box(0.98, 0.07, 0.98), m, 0, -0.16, 0), mesh(box(0.5, 3, 0.5), mat(C.side), 0, -1.68, 0)); g.add(symbol(l.needs, C.greenDeep, 0.5, 0, 0.012, 0)); g.position.set(x + 0.5, l.from, z + 0.5); w.add(g);
@@ -136,7 +140,7 @@ export class View {
 
   // Puts the whole room inside rect (page pixels), from as good an angle as the shape of the screen allows.
   fit(rect) {
-    const room = this.room, target = this.mid, pts = []; for (const x of [0, room.W]) for (const z of [0, room.D]) pts.push(V(x, z ? -0.95 : -0.1, z)); const high = room.F > 1 ? 2.1 : 1.5; for (const x of [0.5, room.W - 0.5]) pts.push(V(x, high, 0.5));
+    const room = this.room, target = this.mid, pts = []; for (const x of [0, room.W]) for (const z of [0, room.D]) pts.push(V(x, z ? -0.95 : -0.1, z)); const high = room.F > 2 ? 3.3 : room.F > 1 ? 2.6 : 1.5; for (const x of [0.5, room.W - 0.5]) pts.push(V(x, high, 0.5));
     const yaw = this.yaw, key = `${[rect.left, rect.top, rect.width, rect.height, this.w, this.h].map(Math.round)}`;
     const place = (pitch, dist, turn = 0) => { const cam = this.cam; cam.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(turn) * Math.cos(pitch) * dist); cam.up.set(0, 1, 0); cam.lookAt(target); cam.updateMatrixWorld(); };
     const extent = () => { let a = 9, b = -9, c = 9, d = -9; for (const p of pts) { const q = p.clone().project(this.cam); a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); } return [a, b, c, d]; };
@@ -193,8 +197,8 @@ export class View {
       q.glass.visible = on; q.gm.opacity = v * (q.p.kind === 'block' ? 0.75 : 0.97); q.gm.emissiveIntensity = 0.3 + v * 0.3; q.dark.material.opacity = v; q.sign.material.opacity = 1 - v; q.chalk.material.opacity = 1 - v * 0.85;
       const mine = game.mode === 'solo' && q.p.owner === game.seat; q.faint.opacity = mine ? 0.34 : 0.12;
     });
-    this.plates.forEach((q, i) => { q.v = quick(q.v, loop.pressed[i] && !back ? 1 : 0, 18); q.pad.position.y = lerp(0.08, -0.02, q.v); q.m.emissiveIntensity = 0.1 + q.v * 0.75; });
-    this.gates.forEach((l, i) => l.forEach((q) => { q.v = quick(q.v, loop.open[i] && !back ? 1 : 0, 12); q.bars.position.y = -q.v * 0.94; q.bars.visible = q.v < 0.97; q.m.emissiveIntensity = 0.25; }));
+    this.plates.forEach((q, i) => { q.v = quick(q.v, back ? 0 : loop.pressed[i] ? 1 : loop.weight[i] ? 0.4 : 0, 18); q.pad.position.y = lerp(0.08, -0.02, q.v); q.m.emissiveIntensity = 0.1 + q.v * 0.75; });
+    this.gates.forEach((l, i) => l.forEach((q) => { q.v = quick(q.v, loop.open[i] && !back ? 1 : 0, 12); q.bars.position.y = -q.v * 0.94; q.bars.visible = q.v < 0.97; q.beam.color.set(C.trim).lerp(OPEN, q.v); q.m.emissiveIntensity = 0.25; }));
     const on = (needs) => loop.on(needs) && !back;
     this.lifts.forEach((q, i) => { const l = room.lifts[i]; q.y = back ? quick(q.y ?? l.from, l.from, 6) : loop.lift[i] / U; q.g.position.y = q.y; q.m.emissiveIntensity = on(l.needs) ? 0.8 : 0.1; });
     this.swings.forEach((q, i) => { const s = room.swings[i]; q.a = back ? quick(q.a ?? 0, 0, 6) : loop.angle[i]; q.g.rotation.y = -(s.rest + q.a) * Math.PI / 180; q.m.emissiveIntensity = on(s.needs) ? 0.8 : 0.1; q.way.visible = q.a < 80; });

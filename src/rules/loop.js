@@ -14,7 +14,7 @@ export class Loop {
     this.mine = seats.map((s) => new Tape(s, WORLD_OF_SEAT[s], number));
     this.buttons = seats.map(() => new Int16Array(T.LOOP)); // kept for tests and bug reports only, never used by ghosts
     this.ghosts = tapes.map((tape) => ({ tape, alive: true, brokeAt: -1, x: 0, y: 0, z: 0 }));
-    this.pressed = room.plates.map(() => false);
+    this.pressed = room.plates.map(() => false); this.weight = room.plates.map(() => 0); // weight: how many stand on it
     this.open = room.gates.map(() => false);
     this.real = room.pieces.map(() => false);
     this.touched = room.pieces.map(() => -999);
@@ -55,12 +55,12 @@ export class Loop {
     const here = (g) => g.alive && !(g.tape.f[t] & OUT);
     for (;;) {
       const bodies = [];
-      for (const g of this.ghosts) if (here(g)) bodies.push([g.tape.x[t], g.tape.y[t], g.tape.z[t]]);
-      for (const b of this.live) if (!b.out) bodies.push([b.x, b.y, b.z]);
+      for (const g of this.ghosts) if (here(g)) bodies.push([g.tape.x[t], g.tape.y[t], g.tape.z[t], g.tape.world]);
+      for (const b of this.live) if (!b.out) bodies.push([b.x, b.y, b.z, WORLD_OF_SEAT[b.seat]]);
       const inTile = (x, z, cx, cz) => Math.floor(x / U) === cx && Math.floor(z / U) === cz;
-      room.plates.forEach((p, i) => { this.pressed[i] = (p.kind === 'button' && wasPressed[i]) || bodies.some(([x, y, z]) => inTile(x, z, p.x, p.z) && y === p.f * U); });
+      room.plates.forEach((p, i) => { this.weight[i] = bodies.filter(([x, y, z, w]) => (p.owner === undefined || p.owner === w) && inTile(x, z, p.x, p.z) && y === p.f * U).length; this.pressed[i] = (p.kind === 'button' && wasPressed[i]) || this.weight[i] >= (p.two ? 2 : 1); });
       room.gates.forEach((g, i) => {
-        this.open[i] = this.on(g.needs) || (wasOpen[i] && bodies.some(([x, y, z]) => inGate(g, x, y, z)));
+        this.open[i] = (this.on(g.needs) && !g.shut.some((p) => this.pressed[p])) || (wasOpen[i] && bodies.some(([x, y, z]) => inGate(g, x, y, z)));
       });
       room.pieces.forEach((p, i) => {
         const now = this.share && this.ghosts.some((g) => here(g) && g.tape.world === p.owner && this.touches(p, i, g.tape, t));

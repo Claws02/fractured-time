@@ -117,3 +117,6 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
   #home h1{font-size:clamp(36px,6.1vw,92px)}#home .row{justify-content:flex-start;flex-wrap:nowrap}#home .small{margin-left:-16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#rooms{justify-content:flex-start}#roomList h3{flex:1 0 100%;margin:8px 0 -4px;font-size:18px;font-weight:700;text-align:left;color:var(--quiet)}
+#rooms>.back{position:sticky;bottom:0;box-shadow:0 0 0 6px rgb(13 17 32/.9)}

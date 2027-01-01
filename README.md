@@ -2,7 +2,7 @@
 
 A co-op puzzle game. Each player lives in a different version of the same floating house and can only touch their own pieces. Every ten seconds time rewinds, and the ghost of what you just did makes whatever it touches real for everyone.
 
-Eight small 3D rooms, each with one new idea, for two people on one screen or one person alone.
+24 small 3D rooms, each with one new idea, for two people on one screen or one person alone.
 
 ## Play
 
@@ -23,8 +23,9 @@ The first controller is Sun and the second is Moon. Hold fast forward together d
 ## Check it
 
 ```
-npm test          # the rules, 26 tests, a few seconds
+npm test          # the rules, 27 tests, a few seconds
 npm run check     # plays the written plans and proves the fewest loops
+npm run solve     # finds a plan for a room: npm run solve -- trade
 npm run bots      # players who don't know the trick
 node tools/page.mjs   # rebuilds dist/index.html after any change
 ```

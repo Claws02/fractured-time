@@ -2,7 +2,8 @@
 // One map per floor, floor 0 first. x goes right, z comes towards you, and one floor up is one tile high.
 //   . nothing      # stone block, its top is this floor        = thin stone, you can walk under it
 //   > < ^ v stairs from this floor to the next, climbing right, left, away from you, towards you
-//   other letters: see the level's `things`. They stand on stone unless they are a floor themselves.
+//   other letters: see the level's `things`. A plate can have an owner (only they can press it) or need `two` at once.
+//   A gate opens while every plate in `needs` is held, and is shut while any plate in `shut` is held. They stand on stone unless they are a floor themselves.
 import { U } from './tuning.js';
 
 // kind: what a solid is. Every solid in a tile is { lo, hi, kind, id, dir }.
@@ -15,9 +16,9 @@ export function buildRoom(level) {
   const at = (x, z) => room.cells[z * W + x];
   const names = Object.entries(level.things || {});
   const list = { bridge: room.pieces, block: room.pieces, plate: room.plates, button: room.plates, gate: room.gates, lift: room.lifts };
-  for (const [key, t] of names) if (t.kind !== 'swing') { const l = list[t.kind]; room.letters[key] = l.length; l.push({ key, kind: t.kind, owner: t.owner, needs: [], cells: [], f: 0 }); }
+  for (const [key, t] of names) if (t.kind !== 'swing') { const l = list[t.kind]; room.letters[key] = l.length; l.push({ key, kind: t.kind, owner: t.owner, two: !!t.two, needs: [], shut: [], cells: [], f: 0 }); }
   for (const [key, t] of names) {
-    if (t.kind === 'swing') { room.letters[key] = room.swings.length; room.swings.push({ key, x: t.at[0] * U + U / 2, z: t.at[1] * U + U / 2, f: t.floor || 0, half: t.half * U, rest: t.rest || 0, needs: t.needs.map((p) => room.letters[p]) }); } else if (t.needs) list[t.kind][room.letters[key]].needs = t.needs.map((p) => room.letters[p]);
+    if (t.kind === 'swing') { room.letters[key] = room.swings.length; room.swings.push({ key, x: t.at[0] * U + U / 2, z: t.at[1] * U + U / 2, f: t.floor || 0, half: t.half * U, rest: t.rest || 0, needs: t.needs.map((p) => room.letters[p]) }); } else for (const w of ['needs', 'shut']) if (t[w]) list[t.kind][room.letters[key]][w] = t[w].map((p) => room.letters[p]);
     if (t.kind === 'lift') Object.assign(room.lifts[room.letters[key]], { from: t.from ?? 0, to: t.to });
   }
   maps.forEach((map, f) => map.forEach((row, z) => {

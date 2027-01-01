@@ -13,7 +13,7 @@
 | First minute | 0 s: each stands on their own bridge, *Get everyone home*. 5 s: they fall through the friend's bridge, *That bridge is only there for Moon*. 15 s: rewind, ghosts light the bridges, dots show where they will go. 60 s: both home |
 | A loop | Frozen until somebody moves, then 10 s, last 3 tick faster, 1 s rewind (half after loop five) |
 | The end | Everybody in their own door at once. Loops used, fewest possible, *Next room*, *Again*, *Home* |
-| Coming back | Eight rooms, one new idea each: a bridge, a helper that moves, plates and gates, walls, lifts, a bridge that turns, one ghost doing two jobs, everything together |
+| Coming back | 24 rooms in three parts of the house, one new idea each. Ground floor: a bridge, a helper that moves, plates and gates, walls, lifts, a bridge that turns, one ghost doing two jobs, everything together. Upstairs: plates for two, stairs, ledges, standing in a gate, lifts that wait upstairs, the top of a wall, plates with an owner, a full house. The attic: leaning on a wall, one plate for two bridges, plates that shut gates, a pair with two jobs, three floors, taking turns, you beside your own ghost, the big turn |
 | Words in play | One line under the field. Nothing over it |
 | Odd moments | Page hidden, controller lost or the picture lost: paused at the same instant. Three ghosts each is the most, and the game says so before the next run |
 | Three big moments | The rewind, a ghost lighting a bridge, everybody home |

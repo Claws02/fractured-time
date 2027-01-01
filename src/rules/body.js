@@ -89,7 +89,7 @@ export function moveBody(room, b, world, input, st) {
   if (b.vz && !slide(room, world, st, b, 0, b.vz)) { nudge(room, world, st, b, 0, Math.sign(b.vz), ix); b.vz = 0; }
   const f = floorAt(room, world, st, b.x, b.y, b.z, b.ground ? T.STEP_UP : 0);
   if (b.ground && f && b.y - f.y <= T.STEP_UP) { b.y = f.y; b.vy = 0; b.hang = 0; clear(room, world, st, b); }
-  else if (b.ground && ++b.hang <= T.HANG) did = b.hang === 1 ? 'chalk' : ''; // a blink in mid-air, so walking in step with a ghost is forgiving
+  else if (b.ground && ++b.hang <= T.HANG) did = b.hang === 1 && chalkAt(room, world, st, b.x, b.y, b.z) >= 0 ? 'chalk' : ''; // a blink in mid-air, so walking in step with a ghost is forgiving
   else {
     b.ground = false; b.hang = 0;
     b.vy = Math.min(T.MAX_FALL, b.vy + T.GRAVITY);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fractured Time prototype</title>
-<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. Eight small rooms that bring in one idea at a time, for two people on one screen or one person alone, with keyboard, controllers or touch.">
+<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. 24 small rooms that bring in one idea at a time, for two people on one screen or one person alone, with keyboard, controllers or touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#25244f">
 <style>
@@ -126,6 +126,9 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
   #home h1{font-size:clamp(36px,6.1vw,92px)}#home .row{justify-content:flex-start;flex-wrap:nowrap}#home .small{margin-left:-16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#rooms{justify-content:flex-start}#roomList h3{flex:1 0 100%;margin:8px 0 -4px;font-size:18px;font-weight:700;text-align:left;color:var(--quiet)}
+#rooms>.back{position:sticky;bottom:0;box-shadow:0 0 0 6px rgb(13 17 32/.9)}
 </style>
 </head>
 <body>
@@ -239,6 +242,7 @@ const m_src_rules_levels_js = (() => {
 // plan and soloPlan are written solutions. The tests and the checker play them in the real game.
 const SUN = 0, MOON = 1;
 const bridge = (owner) => ({ kind: 'bridge', owner }), block = (owner) => ({ kind: 'block', owner }), plate = { kind: 'plate' };
+const both = { kind: 'plate', two: true }, button = { kind: 'button' }, only = (owner) => ({ kind: 'plate', owner }), gate = (...needs) => ({ kind: 'gate', needs });
 const LEVELS = [
   {
     id: 'trade', name: 'Trade', idea: 'Your ghost makes your bridge real for your friend.', par: 2, soloPar: 3,
@@ -438,8 +442,363 @@ const LEVELS = [
       ['g1,3 g1,1,1 g6,1,1 w6.5 g10,1,1', 'g1,3 g1,1,1 g6,1,1 w6.5 g11,1,1'],
     ], soloPlan: [[MOON, 'g0,5 w2.6 g1,5'], [SUN, 'g10,5'], [MOON, 'g1,3 g1,1,1 g7,1,1 w7 g11,1,1'], [SUN, 'g1,3 g1,1,1 g6,1,1 w6 g10,1,1']],
   },
+  // ---- Upstairs (rooms 9 to 16) and the attic (17 to 24)
+  {
+    id: 'both', name: 'Both of You', idea: 'Two dots on a plate mean it needs two of you.', par: 2, soloPar: 4,
+    hint: 'Two of you have to stand on that plate at once. Your ghosts can do it for you.',
+    soloHint: 'Two ghosts can stand on one plate. It doesn’t matter whose they are.',
+    floors: [[
+      '...#####...',
+      '...#S#T#...',
+      '...#####...',
+      '.....A.....',
+      '###########',
+      '#1#########',
+      '###########',
+      '.###s#m###.',
+    ]],
+    things: { 1: both, A: gate('1') },
+    plan: [['g1,7 g1,5', 'g1,7 g1,5'], ['w1.2 g5,7 g5,2 g4,2 g4,1', 'w1.2 g5,7 g5,2 g6,2 g6,1']],
+    soloPlan: [[SUN, 'g1,7 g1,5'], [SUN, 'g1,7 g1,5'], [MOON, 'w0.8 g5,7 g5,2 g6,2 g6,1'], [SUN, 'w0.8 g5,7 g5,2 g4,2 g4,1']],
+  },
+  {
+    id: 'cross', name: 'Upstairs, Downstairs', idea: 'Stairs take you up. One way is above you, the other below.', par: 2, soloPar: 3,
+    hint: 'Sun goes home upstairs and Moon downstairs. Each needs the other’s bridge.',
+    soloHint: 'Moon can hold its bridge upstairs for a while, then come down and go home.',
+    floors: [[
+      '####.......',
+      '####.......',
+      '####.......',
+      '.^##.......',
+      '####...####',
+      '#sm#bbb##T#',
+      '####...####',
+    ], [
+      '####...####',
+      '####aaa##S#',
+      '####...####',
+      '...........',
+      '...........',
+      '...........',
+      '...........',
+    ]],
+    things: { a: bridge(MOON), b: bridge(SUN) },
+    plan: [['g4,5', 'g1,5 g1,3 g1,2,1 g3,2,1 g3,1,1 g4,1,1'], ['w1.0 g1,3 g1,2,1 g3,2,1 g3,1,1 g9,1,1', 'w1.0 g4,5 g9,5']],
+    soloPlan: [[SUN, 'g4,5'], [MOON, 'g1,5 g1,3 g1,2,1 g3,2,1 g3,1,1 g4,1,1 w3.5 g3,1,1 g3,2,1 g3,3 g3,5 g9,5'], [SUN, 'w1.0 g1,3 g1,2,1 g3,2,1 g3,1,1 g9,1,1']],
+  },
+  {
+    id: 'down', name: 'One Way Down', idea: 'You can step down off a ledge, but you can’t climb back.', par: 2, soloPar: 3,
+    hint: 'One plate is up here and one is down there. Who stays up?',
+    soloHint: 'Press the plate upstairs before anybody steps down.',
+    floors: [[
+      '....#####..',
+      '....#S#T#..',
+      '....#####..',
+      '......B....',
+      '......A....',
+      '.##########',
+      '.########2#',
+      '.##########',
+    ], [
+      '...........',
+      '...........',
+      '...........',
+      '...........',
+      '...........',
+      '.###.......',
+      '.#1m.......',
+      '.#s#.......',
+    ]],
+    things: { 1: plate, 2: plate, A: gate('1'), B: gate('2') },
+    plan: [['g2,6,1', 'g4,6 g9,6'], ['g3,7,1 g4,7 g6,7 g6,4 w1.9 g6,3 g6,2 g5,2 g5,1', 'g4,6 g6,6 g6,4 w1.9 g6,3 g6,2 g7,2 g7,1']],
+    soloPlan: [[SUN, 'g2,6,1 w1.7 g3,6,1 g4,6 g9,6'], [MOON, 'g4,6 g6,6 g6,4 w3.5 g6,3 g6,2 g7,2 g7,1'], [SUN, 'g3,7,1 g4,7 w1.3 g6,7 g6,4 w3.5 g6,3 g6,2 g5,2 g5,1']],
+  },
+  {
+    id: 'foot', name: 'Foot in the Door', idea: 'A gate never shuts on somebody standing in it.', par: 1, soloPar: 3,
+    hint: 'Somebody can hold the gate by standing in it, while the other one leaves the plate.',
+    soloHint: 'A ghost on the plate works. Is there a way without one?',
+    floors: [[
+      '...#####...',
+      '...#S#T#...',
+      '...#####...',
+      '.....A.....',
+      '###########',
+      '#1#########',
+      '####s#m####',
+    ]],
+    things: { 1: plate, A: gate('1') },
+    plan: [['g1,6 g1,5 w2.0 g2,5 g5,5 g5,3 w3.6 g5,2 g4,2 g4,1', 'w0.8 g5,6 g5,3 w4.1 g5,2 g6,2 g6,1']],
+    soloPlan: [[SUN, 'g1,6 g1,5'], [MOON, 'w0.8 g5,6 g5,2 g6,2 g6,1'], [SUN, 'w0.8 g5,6 g5,2 g4,2 g4,1']],
+  },
+  {
+    id: 'call', name: 'Call the Lift', idea: 'Some lifts wait upstairs. The plate calls them down.', par: 2, soloPar: 3,
+    hint: 'The lift goes back up when nobody is on the plate. Get off it in time.',
+    soloHint: 'Call the lift with a ghost that walks off the plate again.',
+    floors: [[
+      '#####......',
+      '#####......',
+      '##.##......',
+      '###########',
+      '#########1#',
+      '####s#m####',
+    ], [
+      '#####......',
+      '#S#T#......',
+      '##E##......',
+      '...........',
+      '...........',
+      '...........',
+    ]],
+    things: { 1: plate, E: { kind: 'lift', needs: ['1'], from: 1, to: 0 } },
+    tooFar: true, // the lift is out of reach 0.3 s after the plate is let go, and the plate is 9 tiles away: 1.9 s
+    plan: [['g9,5 g9,4 w3.3 g10,4', 'w9'], ['w1.9 g2,5 g2,2 w4.8 g3,2,1 g3,1,1 g1,1,1', 'w1.5 g2,5 g2,2 w4.8 g3,2,1 g3,1,1']],
+    soloPlan: [[SUN, 'g9,5 g9,4 w3.3 g10,4'], [MOON, 'w1.5 g2,5 g2,2 w4.8 g3,2,1 g3,1,1'], [SUN, 'w1.9 g2,5 g2,2 w4.8 g3,2,1 g3,1,1 g1,1,1']],
+  },
+  {
+    id: 'shelf', name: 'Top Shelf', idea: 'The top of a wall is a floor.', par: 2, soloPar: 3,
+    hint: 'Your own wall is solid for you. When your ghost stands on it, it’s solid for your friend too.',
+    soloHint: 'A ghost on its own wall makes a path. Moon can stand there first, then turn round and go home.',
+    floors: [[
+      '###..###..###',
+      '#############',
+      '#############',
+      '######^######',
+      '#############',
+      '####s###m####',
+    ], [
+      '###..###..###',
+      '#S#qq###pp#T#',
+      '###..###..###',
+      '.............',
+      '.............',
+      '.............',
+    ]],
+    things: { p: block(SUN), q: block(MOON) },
+    plan: [['g6,5 g6,3 g6,2,1 g7,2,1 g7,1,1 g8,1,1', 'g6,5 g6,3 g6,2,1 g5,2,1 g5,1,1 g4,1,1'], ['w0.8 g6,5 g6,3 g6,2,1 g5,2,1 g5,1,1 g1,1,1', 'w0.8 g6,5 g6,3 g6,2,1 g7,2,1 g7,1,1 g11,1,1']],
+    soloPlan: [[SUN, 'g6,5 g6,3 g6,2,1 g7,2,1 g7,1,1 g8,1,1'], [MOON, 'g6,5 g6,3 g6,2,1 g5,2,1 g5,1,1 g4,1,1 w2.7 g5,1,1 g11,1,1'], [SUN, 'w0.7 g6,5 g6,3 g6,2,1 g5,2,1 g5,1,1 g4,1,1 w2.8 g2,1,1 g1,1,1']],
+  },
+  {
+    id: 'name', name: 'Your Name on It', idea: 'A plate with your sign only listens to you.', par: 3, soloPar: 5,
+    hint: 'Each of you has to cross the other one’s bridge to reach your own plate.',
+    soloHint: 'Each plate needs its owner, and each bridge needs the other one’s ghost.',
+    floors: [[
+      '....#####....',
+      '....#S#T#....',
+      '....#####....',
+      '......A......',
+      '##..#####..##',
+      '#1bb##s##aa2#',
+      '##..##m##..##',
+      '....#####....',
+    ]],
+    things: { 1: only(SUN), 2: only(MOON), a: bridge(SUN), b: bridge(MOON), A: gate('1', '2') },
+    plan: [['g9,5', 'g4,6 g4,5 g3,5'], ['w1.0 g3,5 g1,5', 'w0.6 g8,6 g8,5 g11,5'], ['w2.2 g6,3 g6,2 g5,2 g5,1', 'w2.0 g6,3 g6,2 g7,2 g7,1']],
+    soloPlan: [[SUN, 'g9,5'], [MOON, 'g4,6 g4,5 g3,5 w1.8 g4,5 g11,5'], [SUN, 'w0.9 g3,5 w1.9 g1,5'], [MOON, 'w3.3 g6,3 g6,2 g7,2 g7,1'], [SUN, 'w3.5 g6,3 g6,2 g5,2 g5,1']],
+  },
+  {
+    id: 'full', name: 'Full House', idea: 'Upstairs takes two, and somebody has to send the lift.', par: 2, soloPar: 5,
+    hint: 'Moon sends the lift. The plate upstairs needs two, and one of them can be a ghost.',
+    soloHint: 'Moon sends the lift first. Then two of you wait on the plate upstairs.',
+    floors: [[
+      '####.######',
+      '####.######',
+      '####.######',
+      '#E#########',
+      '#########1#',
+      '####s#m####',
+    ], [
+      '####.######',
+      '#2##A##S#T#',
+      '####.######',
+      '...........',
+      '...........',
+      '...........',
+    ]],
+    things: { 1: only(MOON), 2: both, A: gate('2'), E: { kind: 'lift', needs: ['1'], to: 1 } },
+    plan: [['g1,5 g1,3 w3.6 g1,2,1 g1,1,1', 'w1.5 g9,5 g9,4'], ['g1,5 g1,3 w3.6 g1,2,1 g1,1,1 w5.0 g2,1,1 g4,1,1 w5.9 g5,1,1 g7,1,1', 'g1,5 g1,3 w3.6 g1,2,1 g3,2,1 g3,1,1 g4,1,1 w6.4 g5,1,1 g9,1,1']],
+    soloPlan: [[MOON, 'w1.5 g9,5 g9,4'], [SUN, 'g1,5 g1,3 w3.6 g1,2,1 g1,1,1'], [SUN, 'g1,5 g1,3 w3.6 g1,2,1 g1,1,1'], [MOON, 'g1,5 g1,3 w3.6 g1,2,1 g3,2,1 g3,1,1 g9,1,1'], [SUN, 'g1,5 g1,3 w3.6 g1,2,1 g3,2,1 g3,1,1 g7,1,1']],
+  },
+  {
+    id: 'lean', name: 'Lean on Me', idea: 'Lean on your wall to make it real.', par: 2, soloPar: 3,
+    hint: 'Sun’s ghost can push against its wall from below. Then it’s a floor for Moon.',
+    soloHint: 'Leave Sun leaning on its wall first. Keep pushing until time is up.',
+    floors: [[
+      '###..#####',
+      '##########',
+      '##########',
+      '#######...',
+      '####s##A#S',
+      '#######.##',
+    ], [
+      '###..#####',
+      '#m#pp#O#T#',
+      '###..#####',
+      '..........',
+      '..........',
+      '..........',
+    ]],
+    things: { p: block(SUN), O: button, A: gate('O') },
+    plan: [['g4,4 g4,2 p0,-1,9', 'w9'], ['g6,4 w4 g9,4', 'w1.9 g6,1,1 g8,1,1']],
+    soloPlan: [[SUN, 'g4,4 g4,2 p0,-1,9'], [MOON, 'w1.9 g6,1,1 g8,1,1'], [SUN, 'g6,4 w4 g9,4']],
+  },
+  {
+    id: 'spin', name: 'One Plate, Two Bridges', idea: 'One plate can move two things.', par: 2, soloPar: 3,
+    hint: 'Cross the first bridge before it turns. The second one only fits after it has turned.',
+    soloHint: 'Let the ghost wait before it steps on the plate.',
+    floors: [[
+      '.............',
+      '.............',
+      '.............',
+      '#............',
+      '1.....#.....S',
+      's.....#.....#',
+      'm.....#.....T',
+      '#............',
+    ]],
+    things: { 1: plate, W: { kind: 'swing', at: [3, 5], half: 2.5, needs: ['1'] }, X: { kind: 'swing', at: [9, 5], half: 2.5, rest: 90, needs: ['1'] } },
+    tooFar: true, // the second bridge has turned away 1.5 s after the plate is let go, and it starts 8 tiles from there: 1.7 s
+    plan: [['w2.1 g0,4', 'w9'], ['g1,5 g6,5 w4.2 g7,5 g12,5 g12,4', 'g0,5 g6,5 w4.2 g7,5 g12,5 g12,6']],
+    soloPlan: [[SUN, 'w2.1 g0,4'], [MOON, 'g0,5 g6,5 w4.2 g7,5 g12,5 g12,6'], [SUN, 'g1,5 g6,5 w4.2 g7,5 g12,5 g12,4']],
+  },
+  {
+    id: 'shut', name: 'Shut the Door', idea: 'A crossed-out shape means the plate shuts that gate.', par: 2, soloPar: 3,
+    hint: 'The plate opens two gates and shuts one. Be past that one before the plate goes down.',
+    soloHint: 'A ghost that waits a little before it steps on the plate leaves you time to get through.',
+    floors: [[
+      '###.....###',
+      '#S#.....#T#',
+      '###.....###',
+      '.A.......C.',
+      '.#########.',
+      '.....B.....',
+      '###########',
+      '#1#########',
+      '####s#m####',
+    ]],
+    things: { 1: plate, A: gate('1'), C: gate('1'), B: { kind: 'gate', needs: [], shut: ['1'] } },
+    plan: [['w0.8 g1,8 g1,7', 'w9'], ['g5,8 g5,5 w2.0 g5,4 g1,4 g1,1', 'w0.8 g5,8 g5,5 w2.5 g5,4 g9,4 g9,1']],
+    soloPlan: [[SUN, 'w0.8 g1,8 g1,7'], [MOON, 'g5,8 g5,5 w2.0 g5,4 g9,4 g9,1'], [SUN, 'w0.8 g5,8 g5,5 w2.5 g5,4 g1,4 g1,1']],
+  },
+  {
+    id: 'shift', name: 'Double Shift', idea: 'One pair can hold two plates, one after the other.', par: 2, soloPar: 4,
+    hint: 'The same two ghosts can do the first plate, then walk over to the second.',
+    soloHint: 'Make two ghosts that walk together: first plate, then the second.',
+    floors: [[
+      '.####.......',
+      '.#S##.......',
+      '.#T##B#####.',
+      '.####.....#.',
+      '..........A.',
+      '############',
+      '#1########2#',
+      '############',
+      '####s#m#####',
+    ]],
+    things: { 1: both, 2: both, A: gate('1'), B: gate('2') },
+    plan: [['g1,8 g1,6 w2.8 g2,6 g10,6', 'g1,8 g1,6 w2.8 g2,6 g10,6'], ['g9,8 g9,5 g10,5 g10,4 w3.3 g10,3 w4.0 g10,2 g2,2 g2,1', 'w1.7 g9,8 g9,5 g10,5 g10,3 w4.0 g10,2 g2,2']],
+    soloPlan: [[SUN, 'g1,8 g1,6 w2.4 g2,6 g10,6'], [SUN, 'g1,8 g1,6 w2.4 g2,6 g10,6'], [MOON, 'g9,8 g9,5 g10,5 g10,4 w2.9 g10,3 w3.5 g10,2 g2,2'], [SUN, 'w0.9 g9,8 g9,5 g10,5 g10,3 w3.5 g10,2 g2,2 g2,1']],
+  },
+  {
+    id: 'floors', name: 'Three Floors', idea: 'Two lifts, one on top of the other.', par: 2, soloPar: 4,
+    hint: 'One ghost sends the first lift. Another rides it and sends the second.',
+    soloHint: 'One ghost sends the first lift. Another rides it and sends the second.',
+    floors: [[
+      '#####...',
+      '#####...',
+      '#####...',
+      '#E######',
+      '######1#',
+      '##s#m###',
+    ], [
+      '#####...',
+      '#F#####.',
+      '####2##.',
+      '........',
+      '........',
+      '........',
+    ], [
+      '#####...',
+      '#.S#T##.',
+      '........',
+      '........',
+      '........',
+      '........',
+    ]],
+    things: { 1: plate, 2: plate, E: { kind: 'lift', needs: ['1'], to: 1 }, F: { kind: 'lift', needs: ['2'], from: 1, to: 2 } },
+    plan: [['g1,5 g1,3 w3.1 g1,2,1 w3.4 g4,2,1', 'w1.2 g6,5 g6,4'], ['g1,5 g1,3 w3.1 g1,2,1 g1,1,1 w5.3 g2,1,2', 'g1,5 g1,3 w3.1 g1,2,1 g1,1,1 w5.3 g2,1,2 g4,1,2']],
+    soloPlan: [[SUN, 'w0.8 g6,5 g6,4'], [SUN, 'g1,5 g1,3 w3.1 g1,2,1 w3.4 g4,2,1'], [MOON, 'g1,5 g1,3 w3.1 g1,2,1 g1,1,1 w5.3 g2,1,2 g4,1,2'], [SUN, 'g1,5 g1,3 w3.1 g1,2,1 g1,1,1 w5.3 g2,1,2']],
+  },
+  {
+    id: 'tug', name: 'Take Turns', idea: 'Each plate opens one gate and shuts the other.', par: 2, soloPar: 3,
+    hint: 'First one plate, then the other, never both. One ghost can do both jobs.',
+    soloHint: 'One ghost can hold the first plate, then walk over to the second.',
+    floors: [[
+      '.#####......',
+      '.#S#T#......',
+      '.#####......',
+      '...B........',
+      '...#####....',
+      '.......A....',
+      '###########.',
+      '#1#######2#.',
+      '####s#m####.',
+    ]],
+    things: { 1: plate, 2: plate, A: { kind: 'gate', needs: ['1'], shut: ['2'] }, B: { kind: 'gate', needs: ['2'], shut: ['1'] } },
+    plan: [['g1,8 g1,7 w3.5 g2,7 g9,7', 'w9'], ['w0.8 g7,8 g7,4 g5,4 w6 g3,4 g3,2 g2,2 g2,1', 'w0.8 g7,8 g7,4 g4,4 w6 g3,4 g3,2 g4,2 g4,1']],
+    soloPlan: [[SUN, 'g1,8 g1,7 w3.5 g2,7 g9,7'], [MOON, 'w0.8 g7,8 g7,4 g4,4 w6 g3,4 g3,2 g4,2 g4,1'], [SUN, 'w0.8 g7,8 g7,4 g5,4 w6 g3,4 g3,2 g2,2 g2,1']],
+  },
+  {
+    id: 'me', name: 'Me and Me', idea: 'You and your ghost can stand side by side.', par: 2, soloPar: 5,
+    hint: 'Only Moon can get to the plate that needs two. Somebody can hold a gate by standing in it.',
+    soloHint: 'Only Moon can get to the plate that needs two. Send Moon there twice.',
+    floors: [[
+      '...#####...',
+      '...#S#T#...',
+      '...#####...',
+      '.....A.....',
+      '.....B.....',
+      '###########',
+      '#1#######2#',
+      '####s#m####',
+    ], [
+      '...........',
+      '...........',
+      '...........',
+      '...........',
+      '...........',
+      '..p.....q..',
+      '..p.....q..',
+      '..p.....q..',
+    ]],
+    things: { p: block(SUN), q: block(MOON), 1: both, 2: plate, A: gate('1'), B: gate('2') },
+    plan: [['g8,7 g8,6 g9,6', 'g2,7 g2,6 g1,6'], ['w1.2 g5,7 g5,3 w5.5 g5,2 g4,2 g4,1', 'g2,7 g2,6 g1,6 w2.6 g2,6 g5,6 g5,2 g6,2 g6,1']],
+    soloPlan: [[MOON, 'g2,7 g2,6 g1,6'], [MOON, 'g2,7 g2,6 g1,6'], [SUN, 'g8,7 g8,6 g9,6'], [MOON, 'w1.2 g5,7 g5,2 g6,2 g6,1'], [SUN, 'w1.2 g5,7 g5,2 g4,2 g4,1']],
+  },
+  {
+    id: 'big', name: 'The Big Turn', idea: 'Everything you know, and one big bridge.', par: 3, soloPar: 5,
+    hint: 'Sun’s plate is on one side and Moon’s on the other. Ride the bridge there, one at a time.',
+    soloHint: 'First a ghost that turns the bridge, then one for each plate, then go home.',
+    floors: [[
+      '....S...T....',
+      '....A...C....',
+      '....#####....',
+      '.............',
+      '####.....####',
+      '#2##.....##3#',
+      '####.....####',
+      '.............',
+      '....#####....',
+      '....#s#m#....',
+      '....##1##....',
+    ]],
+    things: { 1: plate, 2: only(SUN), 3: only(MOON), A: gate('2', '3'), C: gate('2', '3'), W: { kind: 'swing', at: [6, 5], half: 2.5, rest: 90, needs: ['1'] } },
+    plan: [['g6,9 g6,7 w4.5 g3,5 g1,5', 'w2.1 g6,9 g6,10'], ['w9', 'g6,9 g6,3 w4.5 g9,5 g11,5'], ['g6,9 g6,2 w5 g4,2 g4,0', 'g6,9 g6,2 w5 g8,2 g8,0']],
+    soloPlan: [[SUN, 'w2.1 g6,9 g6,10'], [SUN, 'g6,9 g6,7 w4.5 g3,5 g1,5'], [MOON, 'g6,9 g6,3 w4.5 g9,5 g11,5'], [SUN, 'g6,9 g6,2 w5 g4,2 g4,0'], [MOON, 'g6,9 g6,2 w5 g8,2 g8,0']],
+  },
 ];
-return { SUN, MOON, LEVELS };
+// The Rooms screen shows them in three parts of the house, eight rooms each.
+const PARTS = ['Ground floor', 'Upstairs', 'The attic'];
+return { SUN, MOON, LEVELS, PARTS };
 })();
 
 // ===== src/rules/room.js
@@ -448,7 +807,8 @@ const m_src_rules_room_js = (() => {
 // One map per floor, floor 0 first. x goes right, z comes towards you, and one floor up is one tile high.
 //   . nothing      # stone block, its top is this floor        = thin stone, you can walk under it
 //   > < ^ v stairs from this floor to the next, climbing right, left, away from you, towards you
-//   other letters: see the level's `things`. They stand on stone unless they are a floor themselves.
+//   other letters: see the level's `things`. A plate can have an owner (only they can press it) or need `two` at once.
+//   A gate opens while every plate in `needs` is held, and is shut while any plate in `shut` is held. They stand on stone unless they are a floor themselves.
 const { U } = m_src_rules_tuning_js;
 
 // kind: what a solid is. Every solid in a tile is { lo, hi, kind, id, dir }.
@@ -461,9 +821,9 @@ function buildRoom(level) {
   const at = (x, z) => room.cells[z * W + x];
   const names = Object.entries(level.things || {});
   const list = { bridge: room.pieces, block: room.pieces, plate: room.plates, button: room.plates, gate: room.gates, lift: room.lifts };
-  for (const [key, t] of names) if (t.kind !== 'swing') { const l = list[t.kind]; room.letters[key] = l.length; l.push({ key, kind: t.kind, owner: t.owner, needs: [], cells: [], f: 0 }); }
+  for (const [key, t] of names) if (t.kind !== 'swing') { const l = list[t.kind]; room.letters[key] = l.length; l.push({ key, kind: t.kind, owner: t.owner, two: !!t.two, needs: [], shut: [], cells: [], f: 0 }); }
   for (const [key, t] of names) {
-    if (t.kind === 'swing') { room.letters[key] = room.swings.length; room.swings.push({ key, x: t.at[0] * U + U / 2, z: t.at[1] * U + U / 2, f: t.floor || 0, half: t.half * U, rest: t.rest || 0, needs: t.needs.map((p) => room.letters[p]) }); } else if (t.needs) list[t.kind][room.letters[key]].needs = t.needs.map((p) => room.letters[p]);
+    if (t.kind === 'swing') { room.letters[key] = room.swings.length; room.swings.push({ key, x: t.at[0] * U + U / 2, z: t.at[1] * U + U / 2, f: t.floor || 0, half: t.half * U, rest: t.rest || 0, needs: t.needs.map((p) => room.letters[p]) }); } else for (const w of ['needs', 'shut']) if (t[w]) list[t.kind][room.letters[key]][w] = t[w].map((p) => room.letters[p]);
     if (t.kind === 'lift') Object.assign(room.lifts[room.letters[key]], { from: t.from ?? 0, to: t.to });
   }
   maps.forEach((map, f) => map.forEach((row, z) => {
@@ -584,7 +944,7 @@ function moveBody(room, b, world, input, st) {
   if (b.vz && !slide(room, world, st, b, 0, b.vz)) { nudge(room, world, st, b, 0, Math.sign(b.vz), ix); b.vz = 0; }
   const f = floorAt(room, world, st, b.x, b.y, b.z, b.ground ? T.STEP_UP : 0);
   if (b.ground && f && b.y - f.y <= T.STEP_UP) { b.y = f.y; b.vy = 0; b.hang = 0; clear(room, world, st, b); }
-  else if (b.ground && ++b.hang <= T.HANG) did = b.hang === 1 ? 'chalk' : ''; // a blink in mid-air, so walking in step with a ghost is forgiving
+  else if (b.ground && ++b.hang <= T.HANG) did = b.hang === 1 && chalkAt(room, world, st, b.x, b.y, b.z) >= 0 ? 'chalk' : ''; // a blink in mid-air, so walking in step with a ghost is forgiving
   else {
     b.ground = false; b.hang = 0;
     b.vy = Math.min(T.MAX_FALL, b.vy + T.GRAVITY);
@@ -658,7 +1018,7 @@ class Loop {
     this.mine = seats.map((s) => new Tape(s, WORLD_OF_SEAT[s], number));
     this.buttons = seats.map(() => new Int16Array(T.LOOP)); // kept for tests and bug reports only, never used by ghosts
     this.ghosts = tapes.map((tape) => ({ tape, alive: true, brokeAt: -1, x: 0, y: 0, z: 0 }));
-    this.pressed = room.plates.map(() => false);
+    this.pressed = room.plates.map(() => false); this.weight = room.plates.map(() => 0); // weight: how many stand on it
     this.open = room.gates.map(() => false);
     this.real = room.pieces.map(() => false);
     this.touched = room.pieces.map(() => -999);
@@ -699,12 +1059,12 @@ class Loop {
     const here = (g) => g.alive && !(g.tape.f[t] & OUT);
     for (;;) {
       const bodies = [];
-      for (const g of this.ghosts) if (here(g)) bodies.push([g.tape.x[t], g.tape.y[t], g.tape.z[t]]);
-      for (const b of this.live) if (!b.out) bodies.push([b.x, b.y, b.z]);
+      for (const g of this.ghosts) if (here(g)) bodies.push([g.tape.x[t], g.tape.y[t], g.tape.z[t], g.tape.world]);
+      for (const b of this.live) if (!b.out) bodies.push([b.x, b.y, b.z, WORLD_OF_SEAT[b.seat]]);
       const inTile = (x, z, cx, cz) => Math.floor(x / U) === cx && Math.floor(z / U) === cz;
-      room.plates.forEach((p, i) => { this.pressed[i] = (p.kind === 'button' && wasPressed[i]) || bodies.some(([x, y, z]) => inTile(x, z, p.x, p.z) && y === p.f * U); });
+      room.plates.forEach((p, i) => { this.weight[i] = bodies.filter(([x, y, z, w]) => (p.owner === undefined || p.owner === w) && inTile(x, z, p.x, p.z) && y === p.f * U).length; this.pressed[i] = (p.kind === 'button' && wasPressed[i]) || this.weight[i] >= (p.two ? 2 : 1); });
       room.gates.forEach((g, i) => {
-        this.open[i] = this.on(g.needs) || (wasOpen[i] && bodies.some(([x, y, z]) => inGate(g, x, y, z)));
+        this.open[i] = (this.on(g.needs) && !g.shut.some((p) => this.pressed[p])) || (wasOpen[i] && bodies.some(([x, y, z]) => inGate(g, x, y, z)));
       });
       room.pieces.forEach((p, i) => {
         const now = this.share && this.ghosts.some((g) => here(g) && g.tape.world === p.owner && this.touches(p, i, g.tape, t));
@@ -867,7 +1227,8 @@ return { Game };
 
 // ===== src/rules/follower.js
 const m_src_rules_follower_js = (() => {
-// A computer player that follows a written plan: "w2.5" wait until 2.5 s, "g3,4" walk to column 3, row 4, "g3,4,1" the same one floor up.
+// A computer player that follows a written plan: "w2.5" wait until 2.5 s, "g3,4" walk to column 3, row 4, "g3,4,1" the same one floor up,
+// "p0,-1,4" push that way (here: away from you) until 4 s, to lean on a wall.
 // It finds its own way over anything that could ever be walked on, and waits where a lift or a bridge isn't ready.
 const { U, T } = m_src_rules_tuning_js;
 const { STONE, PIECE, LIFT, STAIR } = m_src_rules_room_js;
@@ -906,11 +1267,12 @@ function route(nodes, from, to) {
 }
 const still = { x: 0, z: 0, fast: false };
 function follower(room, world, text, late = 0) {
-  const todo = text.split(/\s+/).filter(Boolean).map((w) => (w[0] === 'w' ? ['w', +w.slice(1)] : ['g', w.slice(1).split(',').map(Number)])), nodes = ways(room, world); let path = null;
+  const todo = text.split(/\s+/).filter(Boolean).map((w) => (w[0] === 'w' ? ['w', +w.slice(1)] : [w[0], w.slice(1).split(',').map(Number)])), nodes = ways(room, world); let path = null;
   return (b, t) => {
     while (todo.length) {
       const [k, v] = todo[0];
       if (k === 'w') { if (t >= Math.round(v * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return still; }
+      if (k === 'p') { if (t >= Math.round(v[2] * T.STEPS_PER_SECOND) + late) { todo.shift(); continue; } return { x: v[0] * 100, z: v[1] * 100, fast: false }; }
       if (b.out || !b.ground) { path = null; return still; }
       if (!path) { const from = `${Math.floor(b.x / U)},${Math.floor(b.z / U)},${Math.round(b.y / U)}`, to = `${v[0]},${v[1]},${v[2] || 0}`; path = nodes.has(from) ? route(nodes, from, to) : null; if (!path) return still; }
       if (!path.length) { path = null; todo.shift(); continue; }
@@ -955,7 +1317,7 @@ const m_src_app_colors_js = (() => {
 // Every colour the picture uses. css/game.css repeats the ones the menus need under the same names.
 const C = Object.freeze({
   sky: ['#25244f', '#3b2f66', '#4d3468'], far: '#3b3468',
-  stone: ['#a39fca', '#9592bf', '#cbc7ea', '#bcb7de'], side: '#57538a', under: '#474377', trim: '#c9c4ea',
+  stone: ['#a39fca', '#9592bf', '#cbc7ea', '#bcb7de', '#ece9fb', '#dedaf3'], side: '#57538a', under: '#474377', trim: '#c9c4ea',
   ink: '#eef1fb', quiet: '#c3cbe6', shade: '#0d1120',
   world: ['#ffb52e', '#86abff'], deep: ['#d98a12', '#3f66c9'], pale: ['#ffe2a8', '#cddcff'],
   green: '#57e39a', greenDeep: '#1f8f5a', bad: '#ff8f7a',
@@ -974,7 +1336,7 @@ const { C } = m_src_app_colors_js;
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
 const noise = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-const FONT = '"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
+const OPEN = new THREE.Color('#9ff0c6'), FONT = '"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
 const mat = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...more });
 const flat = (color, more = {}) => new THREE.MeshBasicMaterial({ color, ...more });
 
@@ -989,6 +1351,10 @@ function signPicture(world, color) {
 // A plate and whatever it moves carry the same symbol.
 const SYMBOLS = [(g) => { g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill(); }, (g) => { g.beginPath(); g.moveTo(0, -36); g.lineTo(36, 28); g.lineTo(-36, 28); g.closePath(); g.fill(); }, (g) => { g.fillRect(-28, -28, 56, 56); }, (g) => { g.beginPath(); g.moveTo(0, -38); g.lineTo(38, 0); g.lineTo(0, 38); g.lineTo(-38, 0); g.closePath(); g.fill(); }];
 const symbolPicture = (list, color) => paint(128 * list.length, 128, (g) => { g.fillStyle = color; list.forEach((n, i) => { g.save(); g.translate(64 + i * 128, 64); SYMBOLS[n % 4](g); g.restore(); }); });
+// On a gate: filled symbols open it, crossed-out ones shut it.
+const gatePicture = (needs, shut) => paint(128 * (needs.length + shut.length), 128, (g) => { [...needs, ...shut].forEach((n, i) => { g.save(); g.translate(64 + i * 128, 64); const no = i >= needs.length; g.fillStyle = no ? '#8c3b4a' : C.greenDeep; SYMBOLS[n % 4](g); if (no) { for (const [w, c] of [[30, C.trim], [14, '#8c3b4a']]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(-44, 44); g.lineTo(44, -44); g.stroke(); } } g.restore(); }); });
+// On a plate: its symbol, and below it two dots if it needs two, or the sign of the only one it listens to.
+const platePicture = (n, two, sign) => paint(128, 128, (g) => { g.fillStyle = '#12352a'; const more = two || sign; g.save(); g.translate(64, more ? 42 : 64); g.scale(more ? 0.8 : 1, more ? 0.8 : 1); SYMBOLS[n % 4](g); g.restore(); if (two) for (const x of [44, 84]) { g.beginPath(); g.arc(x, 100, 13, 0, TAU); g.fill(); } if (sign) g.drawImage(sign, 38, 74, 52, 52); });
 function tag(text, color, size = 1) {
   const t = paint(40 + text.length * 34, 64, (g, w, h) => { g.fillStyle = 'rgba(13,17,32,.84)'; g.beginPath(); g.roundRect(0, 0, w, h, 20); g.fill(); g.fillStyle = color; g.font = `700 42px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.userData.w = t.image.width / 64; s.userData.size = size; s.renderOrder = 20; return s;
@@ -1044,7 +1410,7 @@ class View {
     for (let z = 0; z < room.D; z++) for (let x = 0; x < room.W; x++) for (const c of at(x, z)) if (c.kind === 0) {
       const top = c.hi / U, thin = c.id === 1, f = Math.round(top), h = thin ? 0.19 : f > 0 ? 1 : 0.42;
       const covered = at(x, z).some((q) => q.kind === 0 && q.lo === c.hi && q.id !== 1);
-      if (!covered) tops.push([x + 0.5, top - 0.05, z + 0.5, 1.002, 0.1, 1.002, (x + z) % 2 + (f > 0 ? 2 : 0)]);
+      if (!covered) tops.push([x + 0.5, top - 0.05, z + 0.5, 1.002, 0.1, 1.002, (x + z) % 2 + Math.min(f, 2) * 2]);
       sides.push([x + 0.5, top - 0.1 - (h - 0.1) / 2, z + 0.5, 1, h - 0.1, 1]);
       if (f === 0) { const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => x + a >= 0 && x + a < room.W && z + b >= 0 && z + b < room.D && at(x + a, z + b).some((q) => q.kind === 0 && q.hi === 0)).length, d = 0.25 + near * 0.16 + noise(x * 7 + z * 13) * 0.3; unders.push([x + 0.5, -0.42 - d / 2, z + 0.5, 0.86 - (4 - near) * 0.05, d, 0.86 - (4 - near) * 0.05]); }
     }
@@ -1071,14 +1437,14 @@ class View {
     // plates, and the things they move
     const symbol = (list, color, size, x, y, z) => decal(symbolPicture(list, color), size, x, y, z, list.length);
     this.plates = room.plates.map((p, i) => {
-      const g = new THREE.Group(), round = p.kind === 'button', m = mat(C.green, { emissive: C.green, emissiveIntensity: 0.1 }), pad = mesh(round ? new THREE.CylinderGeometry(0.34, 0.38, 0.2, 28) : box(0.74, 0.16, 0.74), m, 0, 0.08, 0), rim = mesh(round ? new THREE.CylinderGeometry(0.46, 0.46, 0.05, 28) : box(0.94, 0.05, 0.94), mat(C.greenDeep), 0, 0.02, 0), s = symbol([i], '#12352a', 0.46, 0, round ? 0.19 : 0.17, 0); pad.add(s); s.position.y = round ? 0.105 : 0.085;
+      const g = new THREE.Group(), round = p.kind === 'button', mine = p.owner !== undefined, tint = mine ? C.world[p.owner] : C.green, m = mat(tint, { emissive: tint, emissiveIntensity: 0.1 }), pad = mesh(round ? new THREE.CylinderGeometry(0.34, 0.38, 0.2, 28) : box(0.74, 0.16, 0.74), m, 0, 0.08, 0), rim = mesh(round ? new THREE.CylinderGeometry(0.46, 0.46, 0.05, 28) : box(0.94, 0.05, 0.94), mat(mine ? C.deep[p.owner] : C.greenDeep), 0, 0.02, 0), s = decal(platePicture(i, p.two, mine && this.darkSigns[p.owner].image), p.two || mine ? 0.68 : 0.46, 0, round ? 0.19 : 0.17, 0); pad.add(s); s.position.y = round ? 0.105 : 0.085;
       g.add(pad, rim); g.position.set(p.x + 0.5, p.f, p.z + 0.5); w.add(g); return { pad, m, v: 0, round };
     });
     this.gates = room.gates.map((q) => q.cells.map(([x, z]) => {
       const g = new THREE.Group(), side = at(x - 1, z).some((c) => c.hi === (q.f + 1) * U) || at(x + 1, z).some((c) => c.hi === (q.f + 1) * U) || !at(x - 1, z).length, bars = new THREE.Group(), m = mat(C.green, { emissive: C.green, emissiveIntensity: 0.25 });
       for (let i = 0; i < 4; i++) bars.add(mesh(box(0.1, 0.98, 0.1), m, -0.33 + i * 0.22, 0.49, 0)); bars.add(mesh(box(0.86, 0.09, 0.12), m, 0, 0.3, 0), mesh(box(0.86, 0.09, 0.12), m, 0, 0.75, 0));
-      const post = mat(C.trim); g.add(mesh(box(0.12, 1.16, 0.3), post, -0.46, 0.58, 0), mesh(box(0.12, 1.16, 0.3), post, 0.46, 0.58, 0), mesh(box(1.06, 0.14, 0.34), post, 0, 1.2, 0)); const s = symbol(q.needs, C.greenDeep, 0.34, 0, 1.28, 0); g.add(s, bars);
-      g.position.set(x + 0.5, q.f, z + 0.5); if (!side) g.rotation.y = Math.PI / 2; w.add(g); return { bars, m, v: 0 };
+      const post = mat(C.trim), beam = mat(C.trim); g.add(mesh(box(0.12, 1.16, 0.3), post, -0.46, 0.58, 0), mesh(box(0.12, 1.16, 0.3), post, 0.46, 0.58, 0), mesh(box(1.06, 0.14, 0.5), beam, 0, 1.2, 0)); const s = decal(gatePicture(q.needs, q.shut), 0.46, 0, 1.28, 0, q.needs.length + q.shut.length); if (!side) { const two = q.needs.length + q.shut.length > 1; s.rotation.z = -Math.PI / 2; if (two) s.scale.setScalar(0.55); } g.add(s, bars);
+      g.position.set(x + 0.5, q.f, z + 0.5); if (!side) g.rotation.y = Math.PI / 2; w.add(g); return { bars, m, beam, v: 0 };
     }));
     this.lifts = room.lifts.map((l) => {
       const g = new THREE.Group(), [[x, z]] = l.cells, m = mat(C.green, { emissive: C.green, emissiveIntensity: 0.1 }); g.add(mesh(box(0.94, 0.14, 0.94), mat(C.trim), 0, -0.07, 0), mesh(box(0.98, 0.07, 0.98), m, 0, -0.16, 0), mesh(box(0.5, 3, 0.5), mat(C.side), 0, -1.68, 0)); g.add(symbol(l.needs, C.greenDeep, 0.5, 0, 0.012, 0)); g.position.set(x + 0.5, l.from, z + 0.5); w.add(g);
@@ -1104,7 +1470,7 @@ class View {
 
   // Puts the whole room inside rect (page pixels), from as good an angle as the shape of the screen allows.
   fit(rect) {
-    const room = this.room, target = this.mid, pts = []; for (const x of [0, room.W]) for (const z of [0, room.D]) pts.push(V(x, z ? -0.95 : -0.1, z)); const high = room.F > 1 ? 2.1 : 1.5; for (const x of [0.5, room.W - 0.5]) pts.push(V(x, high, 0.5));
+    const room = this.room, target = this.mid, pts = []; for (const x of [0, room.W]) for (const z of [0, room.D]) pts.push(V(x, z ? -0.95 : -0.1, z)); const high = room.F > 2 ? 3.3 : room.F > 1 ? 2.6 : 1.5; for (const x of [0.5, room.W - 0.5]) pts.push(V(x, high, 0.5));
     const yaw = this.yaw, key = `${[rect.left, rect.top, rect.width, rect.height, this.w, this.h].map(Math.round)}`;
     const place = (pitch, dist, turn = 0) => { const cam = this.cam; cam.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(turn) * Math.cos(pitch) * dist); cam.up.set(0, 1, 0); cam.lookAt(target); cam.updateMatrixWorld(); };
     const extent = () => { let a = 9, b = -9, c = 9, d = -9; for (const p of pts) { const q = p.clone().project(this.cam); a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); } return [a, b, c, d]; };
@@ -1161,8 +1527,8 @@ class View {
       q.glass.visible = on; q.gm.opacity = v * (q.p.kind === 'block' ? 0.75 : 0.97); q.gm.emissiveIntensity = 0.3 + v * 0.3; q.dark.material.opacity = v; q.sign.material.opacity = 1 - v; q.chalk.material.opacity = 1 - v * 0.85;
       const mine = game.mode === 'solo' && q.p.owner === game.seat; q.faint.opacity = mine ? 0.34 : 0.12;
     });
-    this.plates.forEach((q, i) => { q.v = quick(q.v, loop.pressed[i] && !back ? 1 : 0, 18); q.pad.position.y = lerp(0.08, -0.02, q.v); q.m.emissiveIntensity = 0.1 + q.v * 0.75; });
-    this.gates.forEach((l, i) => l.forEach((q) => { q.v = quick(q.v, loop.open[i] && !back ? 1 : 0, 12); q.bars.position.y = -q.v * 0.94; q.bars.visible = q.v < 0.97; q.m.emissiveIntensity = 0.25; }));
+    this.plates.forEach((q, i) => { q.v = quick(q.v, back ? 0 : loop.pressed[i] ? 1 : loop.weight[i] ? 0.4 : 0, 18); q.pad.position.y = lerp(0.08, -0.02, q.v); q.m.emissiveIntensity = 0.1 + q.v * 0.75; });
+    this.gates.forEach((l, i) => l.forEach((q) => { q.v = quick(q.v, loop.open[i] && !back ? 1 : 0, 12); q.bars.position.y = -q.v * 0.94; q.bars.visible = q.v < 0.97; q.beam.color.set(C.trim).lerp(OPEN, q.v); q.m.emissiveIntensity = 0.25; }));
     const on = (needs) => loop.on(needs) && !back;
     this.lifts.forEach((q, i) => { const l = room.lifts[i]; q.y = back ? quick(q.y ?? l.from, l.from, 6) : loop.lift[i] / U; q.g.position.y = q.y; q.m.emissiveIntensity = on(l.needs) ? 0.8 : 0.1; });
     this.swings.forEach((q, i) => { const s = room.swings[i]; q.a = back ? quick(q.a ?? 0, 0, 6) : loop.angle[i]; q.g.rotation.y = -(s.rest + q.a) * Math.PI / 180; q.m.emissiveIntensity = on(s.needs) ? 0.8 : 0.1; q.way.visible = q.a < 80; });
@@ -1354,7 +1720,7 @@ return { load, save };
 const m_src_app_main_js = (() => {
 // Joins the rules to the screen, the sound and the players' hands. Screens: home, rooms, settings, play, paused, end.
 const { T } = m_src_rules_tuning_js;
-const { LEVELS } = m_src_rules_levels_js;
+const { LEVELS, PARTS } = m_src_rules_levels_js;
 const { Game } = m_src_rules_game_js;
 const { follower } = m_src_rules_follower_js;
 const { View } = m_src_app_view_js;
@@ -1400,6 +1766,7 @@ function openSettings(back) {
 function openRooms() {
   const list = $('roomList'); list.replaceChildren();
   LEVELS.forEach((l, i) => {
+    if (i % 8 === 0) list.append(el('h3', '', PARTS[i / 8]));
     const b = el('button'), n = store.stars[`${l.id}-${mode}`] || 0, marks = el('span', 'marks'); b.type = 'button'; marks.append(star(n > 0), star(n > 1)); b.setAttribute('aria-label', `${i + 1}. ${l.name}, ${n} of 2 stars`);
     b.append(el('b', '', `${i + 1}. ${l.name}`), marks); b.onclick = () => start(i, mode); list.append(b);
   });
@@ -1411,11 +1778,12 @@ function back() {
   else if (screen === 'paused') show('play'); else if (screen === 'play') pause(); else if (screen === 'end') goHome();
 }
 const star = (on) => svg([{ d: 'M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z', fill: on ? C.ink : 'none', stroke: on ? C.ink : C.quiet, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }]);
+const loops = (n) => (n === 1 ? 'one loop' : `${n} loops`);
 function showEnd() {
   const r = game.result, id = `${LEVELS[index].id}-${mode}`, lastRoom = index === LEVELS.length - 1;
   store.stars[id] = Math.max(store.stars[id] || 0, r.stars); save(store);
   $('stars').replaceChildren(star(true), star(r.stars > 1)); $('stars').setAttribute('aria-label', r.stars > 1 ? 'Two stars of two' : 'One star of two');
-  $('score').textContent = r.stars > 1 ? `Home in ${r.used} loops, the fewest possible.${r.tries > r.used ? ` It took ${r.tries} tries, and tries are free.` : ''}` : `Home in ${r.used} loops. The fewest possible is ${r.par}.`;
+  $('score').textContent = r.stars > 1 ? `Home in ${loops(r.used)}, the fewest possible.${r.tries > r.used ? ` It took ${r.tries} tries, and tries are free.` : ''}` : `Home in ${loops(r.used)}. The fewest possible is ${r.par}.`;
   $('next').textContent = lastRoom ? 'Home' : 'Next room'; $('endHome').hidden = lastRoom;
   show('end');
 }
@@ -1481,7 +1849,7 @@ function react() {
     if (e.type === 'lift' || e.type === 'swing') sound.play('motor');
     if (e.type === 'press') sound.play('press');
     if (e.type === 'open' || e.type === 'close') sound.play(e.type);
-    if (e.type === 'chalk') say(`That bridge is only there for ${NAME[1 - e.seat]}.`, 3.5);
+    if (e.type === 'chalk') say(`That’s only there for ${NAME[1 - e.seat]}.`, 3.5);
     if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${{ gate: 'the gate was shut', wall: 'the lift was in its way', floor: 'its floor wasn’t there' }[e.why]}.`, 5);
     if (e.type === 'go') { say(''); skipSaid = skipTold >= 4; idle = 0; sound.beat = -1; refreshHands(); }
     if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }

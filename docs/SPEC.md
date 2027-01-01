@@ -9,7 +9,7 @@
 | Players and screens | One screen. Two people: both alive in every loop. Alone: one of the two each loop, and a ghost at its door counts as home |
 | Controls | One stick and ▸▸. ▸▸ held by everybody runs the loop at 5x, held in the freeze it takes back your newest ghost. No jump, on purpose: lifts, bridges and stairs do the climbing, so rooms stay small and the puzzle is never a test of fingers |
 | Devices | Two people on one keyboard, two controllers, or two sets of thumbs on one tablet or phone. The whole room is always in view, upright phones included; while time is stopped you can drag to look around |
-| Home | Two players and Just me (each goes to the first room you have not finished), Rooms and Settings one level down. Beside them a room plays itself |
+| Home | Four buttons stacked at the bottom, as Caleb asked: Just me, Two players (each goes to the first room you have not finished), Rooms, Settings. Above or beside them a room plays itself |
 | First minute | 0 s: each stands on their own bridge, *Get everyone home*. 5 s: they fall through the friend's bridge, *That bridge is only there for Moon*. 15 s: rewind, ghosts light the bridges, dots show where they will go. 60 s: both home |
 | A loop | Frozen until somebody moves, then 10 s, last 3 tick faster, 1 s rewind (half after loop five) |
 | The end | Everybody in their own door at once. Loops used, fewest possible, *Next room*, *Again*, *Home* |

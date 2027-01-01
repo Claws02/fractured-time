@@ -177,7 +177,10 @@ function frame(now) {
     if (run) { owed = Math.min(owed + dt * T.STEPS_PER_SECOND, 8); while (owed >= 1) { owed--; if (screen === 'play') playStep(); else if (!live && !view.calm) demoStep(); } }
     const g = game || demo.game;
     if (game) { view.draw(g, $('field').getBoundingClientRect(), owed, dt, {}); hud(); }
-    else { const b = $('home').lastElementChild.getBoundingClientRect(), side = innerWidth > innerHeight * 1.25, top = screen === 'home' && !side ? b.bottom + 4 : side ? 24 : innerHeight * 0.45, left = side ? innerWidth * 0.5 : 12; view.draw(g, { left, top, width: innerWidth - left - (side ? 40 : 12), height: Math.max(90, innerHeight - top - 16) }, owed, dt, { still: true, names: true }); }
+    else { // at home the room plays between the words and the buttons, or beside them on a wide screen
+      const side = innerWidth > innerHeight * 1.25, home = screen === 'home' && !side, top = home ? $('home').querySelector('.lead').getBoundingClientRect().bottom + 12 : side ? 24 : innerHeight * 0.45, low = home ? $('menu').getBoundingClientRect().top - 12 : innerHeight - 16, left = side ? innerWidth * 0.5 : 12;
+      view.draw(g, { left, top, width: innerWidth - left - (side ? 40 : 12), height: Math.max(90, low - top) }, owed, dt, { still: true, names: true });
+    }
   } catch (e) { broke(e); }
 }
 let secsShown = '';

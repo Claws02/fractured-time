@@ -25,3 +25,4 @@
 - `tools/solve.mjs`: looks for the fewest loops, then works out who waits for what and tries it in the real game. It found ways nobody had planned: one person standing in a gate holds it for the other, which became its own room, Foot in the Door.
 - Found by the solver: a first draft of Shut the Door could be done in one loop, and one of The Big Turn came down to a split second. Both got a second gate.
 - Found by looking: stepping off a ledge said "That's only there for Sun" (now only on a friend's piece), signs on sideways gates lay on their side, and an open gate looked like a shut one from the side (its beam now turns green).
+- Caleb asked for the four home buttons stacked at the bottom: Just me, Two players, Rooms, Settings. The room now plays between the words and the buttons, or beside them on a wide screen.

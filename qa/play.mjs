@@ -59,7 +59,7 @@ if (run('pads')) {
   const p = await page(b.browser, b.url, 1280, 720); // the page as separate files, with its content rules on
   await p.evaluate(() => { globalThis.fake = [0, 1].map(() => ({ connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) })); navigator.getGamepads = () => globalThis.fake; });
   const press = async (i, n) => { await p.evaluate(([a, c]) => { fake[a].buttons[c].pressed = true; }, [i, n]); await p.waitForTimeout(80); await p.evaluate(([a, c]) => { fake[a].buttons[c].pressed = false; }, [i, n]); await p.waitForTimeout(80); };
-  await press(0, 0); check((await state(p)).screen === 'play', 'A on a controller starts the game'); await p.screenshot({ path: `${shots}/screen-pads.png` });
+  await press(0, 13); await press(0, 13); await press(0, 0); check((await state(p)).screen === 'play' && (await state(p)).seats.length === 2, 'down and A on a controller start a game for two'); await p.screenshot({ path: `${shots}/screen-pads.png` });
   await p.evaluate(() => { fake[0].axes[1] = -1; fake[1].axes[0] = 1; }); await p.waitForTimeout(250); const s = await state(p); check(s.live[0].z < 6 && s.live[1].x > 5.6, 'two controllers move two players'); await p.evaluate(() => { fake[0].axes[1] = fake[1].axes[0] = 0; });
   await press(1, 9); check((await state(p)).screen === 'paused', 'Start pauses'); await press(0, 13); await press(0, 0); check((await state(p)).n === 1 && (await state(p)).phase === 'freeze', 'down and A restart the room');
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();

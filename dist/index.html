@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fractured Time prototype</title>
-<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. 24 small rooms that bring in one idea at a time, for two people on one screen or one person alone, with keyboard, controllers or touch.">
+<meta name="claude:search" content="A playable 3D co-op puzzle game with a ten-second time loop. Two players, Sun and Moon, can each touch only their own pieces of a floating house at dusk, and the ghosts of their earlier runs make those pieces real for everyone. 24 small rooms that bring in one idea at a time, for two people on one screen, across a table, online, or on a TV with phones as the remotes, or one person alone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#25244f">
 <style>
@@ -54,13 +54,13 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 #top{display:grid;grid-template-columns:1fr minmax(120px,38%) 1fr;align-items:center;gap:12px;min-height:48px}
 #where{line-height:1.2}#where b{display:block;font-size:17px}#where span{font-size:16px;color:var(--quiet)}
 #clock{text-align:center}
-#secs{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-#bar{height:8px;margin-top:4px;border-radius:4px;background:#2a2850;overflow:hidden}
-#bar i{display:block;height:100%;background:var(--ink);transform-origin:left}
+.secs{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:8px;margin-top:4px;border-radius:4px;background:#2a2850;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);transform-origin:left}
 #pauseBtn{justify-self:end;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;gap:5px}
 #pauseBtn i{width:5px;height:18px;border-radius:2px;background:var(--ink)}
 #field{flex:1;min-height:60px}
-#news{margin:0;min-height:30px;padding:3px 8px;text-align:center;font-size:18px;line-height:1.3;font-weight:600}
+.news{margin:0;min-height:30px;padding:3px 8px;text-align:center;font-size:18px;line-height:1.3;font-weight:600}
 #hands{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
 .hand{flex:1;max-width:460px;display:flex;flex-direction:column;gap:6px;--c:var(--sun)}
 .hand.s1{--c:var(--moon)}
@@ -129,6 +129,86 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 #rooms{justify-content:flex-start}#roomList h3{flex:1 0 100%;margin:8px 0 -4px;font-size:18px;font-weight:700;text-align:left;color:var(--quiet)}
 #rooms>.back{position:sticky;bottom:0;box-shadow:0 0 0 6px rgb(13 17 32/.9)}
 @media (min-aspect-ratio:5/4) and (max-height:430px){#menu{gap:7px}#menu button{min-height:44px;padding:6px 20px}#home .lead{font-size:16px;line-height:1.3}}
+
+/* Two players, one screen */
+#how>button:not(.back),#canLink>button{display:flex;align-items:center;gap:16px;width:min(360px,100%);padding:12px 18px;text-align:left;line-height:1.3;font-weight:500;color:var(--quiet)}
+#how b,#canLink button b{display:block;font-size:18px;color:var(--ink)}
+#how svg{flex:none;width:64px;height:40px;fill:none;stroke:var(--quiet);stroke-width:2;stroke-linecap:round}
+#how circle:nth-of-type(1){fill:var(--moon);stroke:none}#how circle:nth-of-type(2){fill:var(--sun);stroke:none}
+#sideBySide circle:nth-of-type(1){fill:var(--sun)}#sideBySide circle:nth-of-type(2){fill:var(--moon)}
+
+/* Flat on the table: a strip at each end, each turned to its player, and the room between them, seen from nearly above */
+#play.table{--strip:172px}
+#play.table #top{display:contents}#play.table #where,#play.table #clock,#play.table>#news{display:none}
+#play.table #pauseBtn{position:absolute;right:calc(8px + var(--r));bottom:calc(var(--strip) + 14px + var(--b))}
+#play.table #field{margin:var(--strip) 0}
+#play.table #hands{position:absolute;inset:0;display:block}
+#play.table .hand{position:absolute;max-width:none;height:var(--strip);gap:4px;left:calc(8px + var(--l));right:calc(8px + var(--r));bottom:calc(6px + var(--b));width:auto}
+#play.table .hand.s1{bottom:auto;top:calc(6px + var(--t));transform:rotate(180deg)}
+#play.table .news{font-size:16px;min-height:42px;line-height:1.25;padding:0 4px;display:grid;place-items:center}
+#play.table .pad{display:flex;flex-direction:row;align-items:stretch;gap:10px;flex:1;min-height:0}
+#play.table .stick{flex:1 1 40%;width:auto;max-width:300px;height:auto;order:0}
+#play.table .card{flex:0 1 150px;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:5px;min-height:0}
+#play.table .hand.hand .ff{order:3;width:76px;height:76px;align-self:center}
+#play.table .clock{display:flex;align-items:center;gap:8px;width:100%;justify-content:center}
+#play.table .clock .secs{font-size:22px}
+#play.table .slots span{width:24px;height:24px}
+#play.table .redo{min-height:44px;padding:4px 12px}
+.clock{display:none}
+@media (min-width:700px) and (min-height:700px){#play.table{--strip:220px}#play.table .hand.hand .ff{width:92px;height:92px}#play.table .stick{max-width:360px}#play.table .news{font-size:18px}}
+@media (orientation:landscape){
+  #play.table #field{margin:46px var(--strip) 0}
+  #play.table #pauseBtn{right:auto;bottom:auto;left:calc(50% - 24px);top:calc(4px + var(--t))}
+  #play.table .hand,#play.table .hand.s1{right:auto;bottom:auto;top:50%;left:0;width:calc(100vh - 12px - var(--t) - var(--b))}
+  #play.table .hand.s0{transform:translate(-50%,-50%) rotate(90deg);left:calc(var(--strip)/2 + 6px + var(--l))}
+  #play.table .hand.s1{transform:translate(-50%,-50%) rotate(-90deg);left:calc(100% - var(--strip)/2 - 6px - var(--r))}
+  #play.table .hand .pad{flex-direction:row;align-items:stretch}
+  #play.table .hand.s1 .pad{align-items:stretch}
+  /* menus face Sun, and the line for Moon is turned the other way */
+  body.table :is(#paused,#end){inset:auto;left:50%;top:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);background:rgb(13 17 32/.96)}
+}
+.flipped{position:absolute;top:calc(26px + var(--t));left:20px;right:20px;transform:rotate(180deg);font-size:18px}
+
+/* TV and online */
+#canLink{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+#joinForm{width:min(360px,100%);text-align:left}#joinForm div{display:flex;gap:10px;margin-top:4px}
+#joinCode{flex:1;min-width:0;height:52px;padding:0 16px;border:2px solid var(--line);border-radius:14px;background:var(--panel);font-size:24px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+#joinCode::placeholder{color:var(--line)}
+#joinNote{margin:0;min-height:24px;color:var(--quiet)}
+#cantLink a{color:var(--ink);font-weight:700;display:inline-block;padding:12px}
+#lobby h2{text-wrap:balance}
+#qr{width:min(260px,34vh,70vw);height:auto;aspect-ratio:1;border-radius:14px;image-rendering:pixelated;background:#fff}
+#lobbyCode{font-size:20px;color:var(--quiet)}#lobbyCode b{font-size:38px;letter-spacing:.16em;color:var(--ink);vertical-align:-5px}
+#lobbyText{max-width:26em;text-wrap:balance}
+#lobbyPeople{list-style:none;padding:0;display:flex;gap:18px;justify-content:center}
+#lobbyPeople li{display:flex;align-items:center;gap:6px;font-weight:700}#lobbyPeople li.out{opacity:.5}#lobbyPeople svg{width:24px;height:24px}
+#lobbyMenu{display:flex;flex-direction:column;gap:10px;width:min(340px,100%)}
+@media (orientation:portrait){#lobby{background:rgb(13 17 32/.9)}}
+@media (min-aspect-ratio:5/4){#lobby{align-items:flex-start;text-align:left;padding-left:calc(5vw + var(--l));padding-right:52vw}#lobbyPeople{justify-content:flex-start}}
+@media (min-aspect-ratio:5/4) and (max-height:430px){#lobby{justify-content:flex-start;gap:7px}#lobby h2{font-size:22px}#qr{width:112px}#lobbyCode b{font-size:26px}#lobbyMenu button{min-height:44px;padding:4px 16px}}
+@media (min-width:1200px) and (min-height:700px){#lobby h2{font-size:clamp(30px,4.6vh,48px)}#lobbyText,#lobbyPeople{font-size:22px}#lobbyCode b{font-size:clamp(44px,7vh,72px);vertical-align:-8px}#lobbyCode{font-size:24px}#qr{width:min(360px,36vh)}
+  .big .news{font-size:28px;min-height:46px}.big #where b{font-size:26px}.big #where span{font-size:22px}.big .secs{font-size:44px}.big .bar{height:12px}.big .who{font-size:24px}.big .slots span{width:36px;height:36px;font-size:22px}.big .keys{font-size:20px}}
+
+/* The phone as the remote */
+#pad{justify-content:flex-start;gap:10px;touch-action:none;background:var(--bg);--c:var(--sun);padding:calc(8px + var(--t)) calc(12px + var(--r)) calc(10px + var(--b)) calc(12px + var(--l))}
+#pad.moon{--c:var(--moon)}
+#pad header{display:flex;align-items:center;gap:12px;width:100%}
+#padWho{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:700;color:var(--c)}#padWho svg{width:30px;height:30px}
+#padRoom{flex:1;text-align:right;color:var(--quiet);font-size:16px;line-height:1.2}
+#padLeave{min-height:44px;padding:4px 14px;font-size:16px}
+#padNews{min-height:48px;display:grid;place-items:center;font-size:18px;line-height:1.3;font-weight:600}
+#padMenu{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;justify-content:safe center}
+#padMenu button{width:min(360px,100%);flex:none}
+#padMenu h3{margin:6px 0 0;font-size:18px;color:var(--quiet)}
+#padRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#padRow button{min-height:48px;padding:6px 18px;display:flex;align-items:center;gap:6px}#padRow svg{width:22px;height:22px}
+#padHands{flex:1;width:100%;min-height:150px;display:flex;align-items:stretch;gap:14px}
+#padHands .stick{flex:1;max-width:none;height:auto}
+#padHands .ff{flex:none;align-self:center;width:104px;height:104px;min-height:0;padding:0;border-radius:50%;border-color:var(--c);display:grid;place-items:center;touch-action:none}
+#padHands .ff svg{width:48px;height:48px}#padHands .ff.down{background:var(--c);color:var(--bg)}
+#padHands .stick b{width:132px;height:132px;margin:-66px}#padHands .stick i{width:72px;height:72px;margin:-36px}
+@media (orientation:landscape) and (max-height:500px){#pad{gap:6px}#padNews{min-height:26px;font-size:16px}#padRow button{min-height:44px}#padHands .ff{margin-right:3vw;width:116px;height:116px}}
+#play.table #hands:not(.running) .ff{opacity:.35}
+button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -137,11 +217,11 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 <main id="play" hidden>
   <header id="top">
     <div id="where"><b id="roomName"></b><span id="loopNo"></span></div>
-    <div id="clock" role="timer"><span id="secs">10</span><div id="bar"><i></i></div></div>
+    <div id="clock" role="timer"><span class="secs">10</span><div class="bar"><i></i></div></div>
     <button id="pauseBtn" type="button" aria-label="Pause"><i></i><i></i></button>
   </header>
   <div id="field"></div>
-  <p id="news" aria-live="polite"></p>
+  <p id="news" class="news" aria-live="polite"></p>
   <footer id="hands"></footer>
 </main>
 
@@ -151,14 +231,56 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
   <div id="menu">
     <button id="play1" class="main" type="button">Just me</button>
     <button id="play2" type="button">Two players</button>
+    <button id="linkBtn" type="button">TV and online</button>
     <button id="roomsBtn" type="button">Rooms</button>
     <button id="setBtn" type="button">Settings</button>
   </div>
 </section>
 
+<section id="how" class="screen panel" hidden>
+  <h2>Two players, one screen</h2>
+  <button id="onTable" type="button"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="16" y="3" width="32" height="34" rx="5"/><circle cx="32" cy="10" r="4"/><circle cx="32" cy="30" r="4"/><path d="M4 20h7M53 20h7" /></svg><span><b>Flat on the table</b>A joystick at each end, one for each of you</span></button>
+  <button id="sideBySide" type="button"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="3" width="52" height="34" rx="5"/><circle cx="15" cy="29" r="4"/><circle cx="49" cy="29" r="4"/></svg><span><b>Side by side</b>Both joysticks along the bottom</span></button>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="link" class="screen panel" hidden>
+  <h2>TV and online</h2>
+  <div id="canLink">
+    <button id="asTv" type="button"><span><b>Use this screen as the TV</b>Your phones become the remotes</span></button>
+    <button id="asHost" type="button"><span><b>Play online with a friend</b>Each of you on your own screen</span></button>
+    <form id="joinForm"><label for="joinCode">Got a code?</label><div><input id="joinCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="4" placeholder="ABCD"><button id="joinBtn" type="submit">Join</button></div></form>
+    <p id="joinNote" role="status"></p>
+  </div>
+  <div id="cantLink"><p>This copy of the game can’t talk to other screens. The one on the web can.</p><p><a id="webLink" target="_blank" rel="noopener">Open the web version</a></p></div>
+  <button class="back" type="button">Back</button>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <h2 id="lobbyTitle"></h2>
+  <canvas id="qr" role="img" aria-label="A code to scan with a phone’s camera"></canvas>
+  <p id="lobbyCode"><span>Code</span> <b></b></p>
+  <p id="lobbyText" role="status"></p>
+  <ul id="lobbyPeople"></ul>
+  <div id="lobbyMenu">
+    <button id="lobbyGo" class="main" type="button">Play</button>
+    <button id="share" type="button">Send the link</button>
+    <button id="lobbyRooms" type="button">Pick a room</button>
+    <button id="lobbyLeave" type="button">Leave</button>
+  </div>
+</section>
+
+<section id="pad" class="screen" hidden>
+  <header><span id="padWho"></span><span id="padRoom"></span><button id="padLeave" type="button">Leave</button></header>
+  <p id="padNews" role="status"></p>
+  <div id="padMenu"></div>
+  <div id="padRow"><button id="padRedo" type="button">Redo mine</button><button id="padSwap" type="button"></button><button id="padPause" type="button">Pause</button></div>
+  <div id="padHands"></div>
+</section>
+
 <section id="rooms" class="screen panel" hidden>
   <h2>Rooms</h2>
-  <div class="row"><button id="asTwo" type="button">Two players</button><button id="asOne" type="button">Just me</button></div>
+  <div class="row" id="roomsFor"><button id="asTwo" type="button">Two players</button><button id="asOne" type="button">Just me</button></div>
   <div id="roomList"></div>
   <button class="back" type="button">Back</button>
 </section>
@@ -174,8 +296,10 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
 
 <section id="paused" class="screen panel" hidden>
   <h2>Paused</h2>
+  <p id="pausedText" role="status"></p>
   <button id="resume" class="main" type="button">Resume</button>
   <button id="restart" type="button">Restart room</button>
+  <button id="flip" type="button"></button>
   <button id="pauseSet" type="button">Settings</button>
   <button id="quit" type="button">Quit to home</button>
 </section>
@@ -197,6 +321,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700}
   <button id="reload" class="main" type="button">Start again</button>
 </section>
 <script type="module">
+globalThis.FRACTURED_ONE_FILE = true; // this copy can't reach other screens, so it points to the web page
 // ===== src/rules/tuning.js
 const m_src_rules_tuning_js = (() => {
 // Every number that changes how the game plays lives here. Positions are whole numbers: one tile is U units, and so is one floor up.
@@ -995,7 +1120,16 @@ class Tape {
   }
   write(t, b, inside) { this.x[t] = b.x; this.y[t] = b.y; this.z[t] = b.z; this.f[t] = (b.firm && !b.out ? GROUND : 0) | (b.out ? OUT : 0) | (inside ? INSIDE : 0); this.length = t; }
 }
-return { GROUND, OUT, INSIDE, Tape };
+// A tape as plain numbers, to send to another device: where it starts, then each step's change. openTape refuses anything that isn't one.
+const LANES = ['x', 'y', 'z', 'f'];
+const packTape = (t) => ({ s: t.seat, l: t.loop, d: LANES.map((k) => Array.from(t[k], (v, i) => (i ? v - t[k][i - 1] : v))) });
+function openTape(p) {
+  if (!p || (p.s !== 0 && p.s !== 1) || !Number.isInteger(p.l) || p.l < 1 || p.l > 1e6 || !Array.isArray(p.d) || p.d.length !== 4) return null;
+  const t = new Tape(p.s, p.s, p.l);
+  for (let k = 0; k < 4; k++) { const d = p.d[k], to = t[LANES[k]]; if (!Array.isArray(d) || d.length !== T.LOOP + 1) return null; for (let i = 0, v = 0; i < d.length; i++) { if (!Number.isInteger(d[i]) || Math.abs(v += d[i]) > 1e6) return null; to[i] = v; } }
+  t.length = T.LOOP; return t;
+}
+return { GROUND, OUT, INSIDE, Tape, packTape, openTape };
 })();
 
 // ===== src/rules/loop.js
@@ -1129,6 +1263,7 @@ const m_src_rules_game_js = (() => {
 const { T } = m_src_rules_tuning_js;
 const { buildRoom } = m_src_rules_room_js;
 const { Loop } = m_src_rules_loop_js;
+const { packTape, openTape } = m_src_rules_tape_js;
 
 const still = Object.freeze({ x: 0, z: 0, fast: false });
 
@@ -1177,6 +1312,11 @@ class Game {
     return true;
   }
 
+  // One step of the clock on the wall: a tick, or several while everybody holds fast forward. redo takes back that player's newest ghost first.
+  play(inputs) {
+    inputs.forEach((i, s) => { if (i.redo) this.dropNewest(this.mode === 'solo' ? this.seat : s); });
+    for (let n = this.fast ? T.FAST : 1; n > 0; n--) this.tick(inputs);
+  }
   // inputs[seat] = { x, z, fast }. Alone, the one person's input is used for whoever they are.
   tick(inputs) {
     const at = (s) => (this.mode === 'solo' ? inputs[0] : inputs[s]) || still;
@@ -1212,6 +1352,14 @@ class Game {
       this.toFreeze(); this.say('freeze');
     }
   }
+  // Everything needed to carry on from this freeze on another device, and a number that is the same only if both have the same ghosts.
+  pack() { return { number: this.number, seat: this.seat, tapes: this.tapes.map(packTape) }; }
+  unpack(save) {
+    const tapes = Array.isArray(save?.tapes) && save.tapes.length <= T.GHOSTS_EACH * 2 && save.tapes.map(openTape);
+    if (!tapes || tapes.includes(null) || !Number.isInteger(save.number) || save.number < 1 || save.number > 1e6) return false;
+    this.tapes = tapes; this.number = save.number; this.seat = save.seat === 1 && this.mode === 'solo' ? 1 : 0; this.toFreeze(); return true;
+  }
+  sum() { let h = this.number; for (const t of this.tapes) for (const a of [t.x, t.y, t.z, t.f]) for (let i = 0; i < a.length; i++) h = (Math.imul(h, 31) + a[i]) | 0; return h; }
   // Attempts are free: only the loops whose ghosts are still here count, plus this one.
   loopsUsed() { return new Set(this.tapes.map((t) => t.loop)).size + 1; }
   win() {
@@ -1386,7 +1534,7 @@ function figure(world, ghost) {
 class View {
   constructor(canvas) {
     this.canvas = canvas; this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.pull = 0; this.key = ''; this.fx = []; this.every = 1; this.frames = 0;
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.table = ''; this.pull = 0; this.key = ''; this.fx = []; this.every = 1; this.frames = 0;
     this.scene.background = paint(16, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); C.sky.forEach((c, i) => q.addColorStop(i / (C.sky.length - 1), c)); g.fillStyle = q; g.fillRect(0, 0, w, h); }); this.sky = new THREE.HemisphereLight('#cfd8ff', '#4a4f80', 1.5); this.sun = new THREE.DirectionalLight('#fff1d8', 2.1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.scene.add(this.sky, this.sun, this.sun.target);
     const pos = []; for (let i = 0; i < 220; i++) pos.push((noise(i) - 0.5) * 120, -14 - noise(i + 300) * 26, (noise(i + 600) - 0.5) * 110); const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: C.ink, size: 2.2, sizeAttenuation: false, transparent: true })); this.scene.add(this.stars);
     this.signs = [0, 1].map((w) => signPicture(w, C.world[w])); this.darkSigns = [0, 1].map((w) => signPicture(w, '#141a2b'));
@@ -1469,12 +1617,12 @@ class View {
   // Puts the whole room inside rect (page pixels), from as good an angle as the shape of the screen allows.
   fit(rect) {
     const room = this.room, target = this.mid, pts = []; for (const x of [0, room.W]) for (const z of [0, room.D]) pts.push(V(x, z ? -0.95 : -0.1, z)); const high = room.F > 2 ? 3.3 : room.F > 1 ? 2.6 : 1.5; for (const x of [0.5, room.W - 0.5]) pts.push(V(x, high, 0.5));
-    const yaw = this.yaw, key = `${[rect.left, rect.top, rect.width, rect.height, this.w, this.h].map(Math.round)}`;
+    const yaw = this.yaw, flat2 = this.table, key = `${[!!flat2, rect.left, rect.top, rect.width, rect.height, this.w, this.h].map(Number).map(Math.round)}`;
     const place = (pitch, dist, turn = 0) => { const cam = this.cam; cam.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(turn) * Math.cos(pitch) * dist); cam.up.set(0, 1, 0); cam.lookAt(target); cam.updateMatrixWorld(); };
     const extent = () => { let a = 9, b = -9, c = 9, d = -9; for (const p of pts) { const q = p.clone().project(this.cam); a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); } return [a, b, c, d]; };
     if (key !== this.fitKey) {
       this.fitKey = key; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); let best = null;
-      for (let deg = 40; deg <= 62; deg += 2) { let lo = 6, hi = 120; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; place(deg * Math.PI / 180, mid); const [a, b, c, d] = extent(); if ((b - a) / 2 * this.w > rect.width || (d - c) / 2 * this.h > rect.height) lo = mid; else hi = mid; } const score = hi * (1 - (deg - 40) * 0.006); if (!best || score < best.score) best = { score, pitch: deg * Math.PI / 180, dist: hi }; }
+      for (let deg = flat2 ? 76 : 40; deg <= (flat2 ? 76 : 62); deg += 2) { let lo = 6, hi = 120; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; place(deg * Math.PI / 180, mid); const [a, b, c, d] = extent(); if ((b - a) / 2 * this.w > rect.width || (d - c) / 2 * this.h > rect.height) lo = mid; else hi = mid; } const score = hi * (1 - (deg - 40) * 0.006); if (!best || score < best.score) best = { score, pitch: deg * Math.PI / 180, dist: hi }; }
       place(best.pitch, best.dist); const [a, b, c, d] = extent(); this.pose = { ...best, dx: ((a + b) / 2 + 1) / 2 * this.w - (rect.left + rect.width / 2), dy: (1 - (c + d) / 2) / 2 * this.h - (rect.top + rect.height / 2) };
     }
     const p = this.pose; place(p.pitch, p.dist, yaw); this.cam.setViewOffset(this.w, this.h, p.dx, p.dy, this.w, this.h);
@@ -1497,18 +1645,22 @@ class View {
     this.spirits.forEach((p) => p.forEach((f) => { f.visible = false; })); for (const n of Object.values(this.numbers)) n.visible = false; for (const m of this.marks) m.visible = false;
     const tags = [], lift = Math.max(0.36, 17 / this.px) * 1.08 / Math.cos(this.pose.pitch);
     loop.ghosts.forEach((q, i) => { const w = q.tape.world; if (!q.alive && !(back && t <= q.brokeAt)) { this.mark(i, q); return; } const p = this.onTape(q.tape, t, this.spirits[i][w], dt, -aside); if (p && !back) { const same = tags.find((o) => o.w === w && Math.hypot(o.x - p.x, o.z - p.z) < 0.4 && Math.abs(o.y - p.y) < 0.4); if (same) same.n += ` ${q.tape.loop}`; else tags.push({ ...p, w, n: String(q.tape.loop) }); } });
-    for (const o of tags) { const key = `${o.w}:${o.n}`, s = this.numbers[key] ||= tag(o.n, C.pale[o.w], 0.82); if (s.parent !== this.world) this.world.add(s); this.label(s, o.x, o.y + 1.42, o.z); }
+    for (const o of tags) { const key = `${o.w}:${o.n}`, s = this.numbers[key] ||= tag(o.n, C.pale[o.w], 0.82); if (s.parent !== this.world) this.world.add(s); this.label(s, ...this.above(o, o.w)); }
     this.men.forEach((m) => { m.visible = false; }); this.names.forEach((n) => { n.visible = false; }); let last = null;
     (back ? loop.mine : loop.live).forEach((b, i) => {
       const s = b.seat, man = this.men[s]; let p;
-      if (back) p = this.onTape(b, t, man, dt, 0); else { if (b.out) return; const tape = loop.mine[i], q = Math.max(0, loop.t - 1), run = game.phase === 'run' && loop.t > 0 && !(tape.f[q] & OUT); p = { x: (run ? lerp(tape.x[q], b.x, k) : b.x) / U, y: (run ? lerp(tape.y[q], b.y, k) : b.y) / U, z: (run ? lerp(tape.z[q], b.z, k) : b.z) / U }; this.stand(man, p, run ? (b.x - tape.x[q]) / U : 0, run ? (b.z - tape.z[q]) / U : 0, b.firm || freeze, dt, game.phase === 'won'); }
-      if (!p || back || opt.names === false) return; let up = tags.some((o) => Math.hypot(o.x - p.x, (o.z - p.z)) < 0.75) ? lift : 0; if (last && Math.hypot(last.x - p.x, last.z - p.z) < 1) up = Math.max(up, last.up + lift); last = { ...p, up }; this.label(this.names[s], p.x, p.y + 1.45 + up, p.z);
+      if (back) p = this.onTape(b, t, man, dt, 0); else { if (b.out) return; const tape = loop.mine[i], q = Math.max(0, loop.t - 1), run = game.phase === 'run' && loop.t > 0 && !(tape.f[q] & OUT); p = { x: (run ? lerp(tape.x[q], b.x, k) : b.x) / U, y: (run ? lerp(tape.y[q], b.y, k) : b.y) / U, z: (run ? lerp(tape.z[q], b.z, k) : b.z) / U }; 
+        const a = opt.ahead?.seat === s ? opt.ahead : null; if (a) p = { x: lerp(a.was.x, a.now.x, k) / U, y: lerp(a.was.y, a.now.y, k) / U, z: lerp(a.was.z, a.now.z, k) / U }; // online, my own figure is drawn where my thumb already is
+        this.stand(man, p, a ? (a.now.x - a.was.x) / U : run ? (b.x - tape.x[q]) / U : 0, a ? (a.now.z - a.was.z) / U : run ? (b.z - tape.z[q]) / U : 0, b.firm || freeze, dt, game.phase === 'won'); }
+      if (!p || back || opt.names === false || this.table) return; let up = tags.some((o) => Math.hypot(o.x - p.x, (o.z - p.z)) < 0.75) ? lift : 0; if (last && Math.hypot(last.x - p.x, last.z - p.z) < 1) up = Math.max(up, last.up + lift); last = { ...p, up }; this.label(this.names[s], p.x, p.y + 1.45 + up, p.z);
     });
     this.routes(game, freeze && !opt.still);
     this.effects();
     if (this.frames++ % this.every === 0) this.r.render(this.scene, this.cam); // the browser tests draw fewer pictures, their computer has no graphics chip
   }
-  label(s, x, y, z) { const h = Math.max(0.36, 17 / this.px) * s.userData.size; s.scale.set(h * s.userData.w, h, 1); s.position.set(x, y, z); s.visible = true; }
+  // Where a ghost's number goes. On a table it lies on its player's side of the ghost and is turned towards them.
+  above(o, w) { const t = this.table, s = w ? -1 : 1; return t === 'tall' ? [o.x, o.y + 0.7, o.z + s * 0.72, w ? Math.PI : 0] : t === 'wide' ? [o.x - s * 0.72, o.y + 0.7, o.z, -s * Math.PI / 2] : [o.x, o.y + 1.42, o.z, 0]; }
+  label(s, x, y, z, turn = 0) { s.material.rotation = turn; const h = Math.max(0.36, 17 / this.px) * s.userData.size; s.scale.set(h * s.userData.w, h, 1); s.position.set(x, y, z); s.visible = true; }
   stand(f, p, vx, vz, ground, dt, happy) {
     const u = f.userData, fast = Math.hypot(vx, vz); f.visible = true; f.position.set(p.x, p.y, p.z);
     if (fast > 0.004) { const want = Math.atan2(vx, vz); let d = want - u.turn; d = Math.atan2(Math.sin(d), Math.cos(d)); u.turn += d * clamp(dt * 14); u.walk += fast * 7.5; } else if (happy) { let d = -u.turn; d = Math.atan2(Math.sin(d), Math.cos(d)); u.turn += d * clamp(dt * 8); }
@@ -1633,7 +1785,7 @@ class Hands {
   constructor() {
     this.down = new Set(); this.tapped = new Set(); this.solo = false; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     this.touch = [0, 1].map(() => ({ x: 0, z: 0, fast: false }));
-    this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = []; this.wait = [false, false];
+    this.onKey = null; this.onPad = null; this.onKind = null; this.padWas = []; this.pads = []; this.wait = [false, false]; this.remote = [null, null]; // remote: phones that are the controllers of this screen
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (this.onKey?.(e)) { e.preventDefault(); return; } if (!e.repeat) { this.down.add(e.code); this.tapped.add(e.code); } });
     addEventListener('keyup', (e) => this.down.delete(e.code));
     addEventListener('blur', () => this.release());
@@ -1663,16 +1815,18 @@ class Hands {
     const t = this.touch[this.solo ? 0 : seat], pads = this.solo ? this.pads : [this.pads[seat]].filter(Boolean);
     let x = ((on(k.r) ? 1 : 0) - (on(k.l) ? 1 : 0)) * 100, z = ((on(k.d) ? 1 : 0) - (on(k.u) ? 1 : 0)) * 100;
     if (!x && !z) { x = t.x; z = t.z; } for (const p of pads) if (!x && !z) { x = p.x; z = p.z; }
-    let fast = on(k.fast) || t.fast || pads.some((p) => p.fast);
+    const far = this.remote[seat]; if (far && !x && !z) { x = far.x; z = far.z; }
+    let fast = !!far?.fast || on(k.fast) || t.fast || pads.some((p) => p.fast);
     if (this.wait[seat]) { if (fast) fast = false; else this.wait[seat] = false; }
     return { x, z, fast };
   }
   stepped() { this.tapped.clear(); }
 
-  // A thumb stick that starts wherever the thumb lands, and stays there.
-  stick(el, seat) {
+  // A thumb stick that starts wherever the thumb lands, and stays there. The push is the way the thumb goes on the glass, also when
+  // the stick is drawn turned (degrees, for somebody at the other end of the table).
+  stick(el, seat, turned = () => 0) {
     const knob = el.querySelector('i'), ring = el.querySelector('b'), t = this.touch[seat]; let id = null, x0 = 0, y0 = 0;
-    const put = (e, x, y) => { const r = el.getBoundingClientRect(); e.style.left = `${x - r.left}px`; e.style.top = `${y - r.top}px`; };
+    const put = (e, x, y) => { const r = el.getBoundingClientRect(), a = turned() * Math.PI / 180, dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2; e.style.left = `${el.offsetWidth / 2 + dx * Math.cos(a) + dy * Math.sin(a)}px`; e.style.top = `${el.offsetHeight / 2 - dx * Math.sin(a) + dy * Math.cos(a)}px`; };
     el.addEventListener('pointerdown', (e) => {
       if (id !== null) return; e.preventDefault(); this.setKind('touch'); id = e.pointerId; try { el.setPointerCapture(id); } catch { /* the finger is already gone */ }
       x0 = e.clientX; y0 = e.clientY; put(ring, x0, y0); put(knob, x0, y0); el.classList.add('held');
@@ -1699,13 +1853,14 @@ return { Hands };
 const m_src_app_store_js = (() => {
 // Settings and stars, kept in this browser only. Works without storage too.
 const KEY = 'fractured-time', VERSION = 2; // version 1 was the flat game: its settings are kept, its stars were for other rooms
-const fresh = () => ({ v: VERSION, music: 5, sfx: 7, calm: null, stars: {} });
+const fresh = () => ({ v: VERSION, music: 5, sfx: 7, calm: null, table: true, stars: {} });
 const level = (v, d) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : d);
 function load() {
   const f = fresh();
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s || (s.v !== VERSION && s.v !== 1)) return f;
     f.music = level(s.music, f.music); f.sfx = level(s.sfx, f.sfx); f.calm = typeof s.calm === 'boolean' ? s.calm : null;
+    f.table = s.table !== false;
     if (s.v === VERSION && s.stars && typeof s.stars === 'object') for (const [k, v] of Object.entries(s.stars)) if (v === 1 || v === 2) f.stars[k] = v;
   } catch { /* private window or a broken save: start fresh */ }
   return f;
@@ -1714,9 +1869,254 @@ function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {
 return { load, save };
 })();
 
+// ===== src/app/link.js
+const m_src_app_link_js = (() => {
+// Getting messages between devices, and nothing else. Devices find each other through public meeting points (Trystero, in vendor/),
+// then talk straight to each other. CLAW's own relay carries the talk when two networks won't let them, if it knows this game.
+// On a local test page ?net=local joins tabs of one browser instead, with no network at all.
+const APP = 'fractured-time', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0 O 1 I L: they get read out wrong
+const MEET = ['relay.damus.io', 'nos.lol', 'purplerelay.com', 'nostr.data.haus', 'relay.binaryrobot.com', 'nostr-01.yakihonne.com', 'nostr.sathoarder.com'].map((h) => `wss://${h}`);
+const RELAY = 'https://claw-turn.calebtlawson.workers.dev/ice?game=fractured-time';
+const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] };
+const WEB = 'https://claws02.github.io/fractured-time/';
+const testPage = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), ask = new URLSearchParams(location.search), fake = testPage && ask.get('net') === 'local';
+// The one-file copy runs where the host allows no connections, so it sends people to the web page instead.
+const canLink = !globalThis.FRACTURED_ONE_FILE && (location.protocol === 'https:' || testPage);
+const makeCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join('');
+const cleanCode = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+const goodCode = (c) => c.length === 4 && [...c].every((l) => LETTERS.includes(l));
+const joinAddress = (c) => `${location.origin}${location.pathname}?${fake ? 'net=local&' : testPage && ask.get('meet') ? `meet=${encodeURIComponent(ask.get('meet'))}&` : ''}join=${c}`;
+
+// A room between tabs of one browser.
+function tabs(name) {
+  const me = `tab-${makeCode()}${makeCode()}`, ch = new BroadcastChannel(`${APP}:${name}`), peers = new Set(), room = { onPeerJoin: null, onPeerLeave: null }, lag = +ask.get('lag') || 0; let hear = null, shut = false;
+  const post = (m) => { if (!shut) ch.postMessage({ from: me, ...m }); }, meet = (id) => { if (!peers.has(id)) { peers.add(id); room.onPeerJoin?.(id); } };
+  const got = ({ data: m }) => { if (shut || (m.to && m.to !== me)) return; if (m.k === 'hello') { meet(m.from); post({ k: 'here', to: m.from }); } else if (m.k === 'here') meet(m.from); else if (m.k === 'bye') { if (peers.delete(m.from)) room.onPeerLeave?.(m.from); } else if (m.k === 'data') hear?.(m.d, m.from); };
+  ch.onmessage = lag ? (e) => setTimeout(got, lag, e) : got; addEventListener('pagehide', () => post({ k: 'bye' })); setTimeout(() => post({ k: 'hello' }));
+  return Object.assign(room, { getPeers: () => Object.fromEntries([...peers].map((id) => [id, 1])), listen: (f) => { hear = f; }, talk: (d, to) => post({ k: 'data', d, to }), leave: async () => { post({ k: 'bye' }); shut = true; ch.close(); } });
+}
+async function relayServers() {
+  if (testPage) return [];
+  try { const stop = new AbortController(), t = setTimeout(() => stop.abort(), 4000), r = await fetch(RELAY, { signal: stop.signal, cache: 'no-store' }), b = await r.json(); clearTimeout(t); return b.relay === 'on' && Array.isArray(b.iceServers) ? b.iceServers.filter((s) => s?.urls) : []; } catch { return []; }
+}
+
+class Link {
+  constructor() { this.room = null; this.onJoin = this.onLeave = this.onMessage = () => {}; this.turn = 0; this.relay = false; }
+  get open() { return !!this.room; }
+  async join(code) {
+    await this.close(); const turn = ++this.turn, wire = (room) => { const on = () => this.room === room; room.onPeerJoin = (id) => on() && this.onJoin(id); room.onPeerLeave = (id) => on() && this.onLeave(id); this.room = room; };
+    if (fake) { const r = tabs(code); r.listen((d, id) => this.onMessage(d, id)); this.talk = r.talk; wire(r); return; }
+    const extra = await relayServers(); this.relay = extra.length > 0; if (turn !== this.turn) return;
+    for (const way of ['nostr', 'torrent']) {
+      const mod = way === 'nostr' ? await import('../../vendor/trystero-nostr.min.js') : await import('../../vendor/trystero-torrent.min.js'); if (turn !== this.turn) return;
+      const meet = testPage && ask.get('meet') ? [ask.get('meet')] : MEET;
+      const room = mod.joinRoom({ appId: APP, password: `${APP}-${code}`, rtcConfig: { iceServers: testPage && ask.get('meet') ? [] : [STUN, ...extra] }, ...(way === 'nostr' ? { relayConfig: { urls: meet } } : {}) }, `${APP}-${code}`, { onJoinError: () => {} });
+      const a = room.makeAction('ft'); a.onMessage = (d, from) => this.onMessage(d, from.peerId); this.talk = (d, to) => a.send(d, to ? { target: to } : undefined); wire(room);
+      if (way === 'torrent' || (await this.met(mod, turn))) return;
+      if (turn !== this.turn) return; this.room = null; try { await room.leave(); } catch { /* it never opened */ } if (turn !== this.turn) return;
+    }
+  }
+  // True once one meeting point has answered.
+  async met(mod, turn) { for (let i = 0; i < 35 && turn === this.turn; i++) { if (Object.values(mod.getRelaySockets?.() || {}).some((s) => s?.readyState === 1)) return true; await new Promise((r) => setTimeout(r, 200)); } return false; }
+  peers() { try { return Object.keys(this.room?.getPeers?.() || {}); } catch { return []; } }
+  send(d, to) { if (this.room) try { this.talk(d, to)?.catch?.(() => {}); } catch { /* they just left */ } }
+  async close() { this.turn++; const r = this.room; this.room = null; if (r) try { await new Promise((ok) => setTimeout(ok, 150)); await r.leave(); } catch { /* already gone */ } }
+}
+return { WEB, canLink, makeCode, cleanCode, goodCode, joinAddress, Link };
+})();
+
+// ===== src/rules/pair.js
+const m_src_rules_pair_js = (() => {
+// Two devices, one game. Both run the same rules, and each tells the other only which way it is pushing its stick.
+// A step is played when both pushes for it are known, so the two games can never differ. Everybody's own push is sent a few steps early (the lead).
+const code = (i) => (i.x + 100) * 201 + (i.z + 100) + (i.fast ? 40401 : 0) + (i.redo ? 80802 : 0), MOST = 161603;
+const plain = (c) => { const redo = c >= 80802, a = c - (redo ? 80802 : 0), fast = a >= 40401, b = a - (fast ? 40401 : 0); return { x: Math.floor(b / 201) - 100, z: (b % 201) - 100, fast, redo }; };
+const LEAD = Object.freeze({ least: 2, most: 18, buffer: 240 });
+const leadFor = (msThereAndBack) => Math.max(LEAD.least, Math.min(LEAD.most, Math.ceil((msThereAndBack / 2 + 18) / (1000 / 60)) + 1));
+
+class Pair {
+  constructor(me, lead) { this.me = me; this.lead = lead; this.at = 0; this.mine = []; this.theirs = []; this.firstMine = 0; this.firstTheirs = 0; this.late = 0; this.steps = 0; }
+  // Reads my own stick until I am the lead ahead. Returns what to send: [number of the first step, pushes], or null.
+  make(read) {
+    const from = this.firstMine + this.mine.length, out = [];
+    while (this.firstMine + this.mine.length < this.at + this.lead) { const c = code(read()); this.mine.push(c); out.push(c); }
+    return out.length ? [from, out] : null;
+  }
+  // What the other device sent. Anything odd is refused, because anybody can send anything.
+  hear(from, list) {
+    if (!Number.isInteger(from) || !Array.isArray(list) || list.length > 60 || from !== this.firstTheirs + this.theirs.length || this.theirs.length + list.length > LEAD.buffer) return false;
+    if (!list.every((c) => Number.isInteger(c) && c >= 0 && c <= MOST)) return false;
+    this.theirs.push(...list); return true;
+  }
+  // The pushes of both for the next step, as [Sun, Moon], or null while we wait for the other one.
+  take() {
+    if (!this.mine.length || !this.theirs.length) { this.late++; return null; }
+    const a = plain(this.mine.shift()), b = plain(this.theirs.shift()); this.firstMine++; this.firstTheirs++; this.at++; this.steps++;
+    return this.me ? [b, a] : [a, b];
+  }
+  // More waiting here than the other side means to be ahead: we fell behind, and may play a step extra.
+  get behind() { return this.theirs.length > LEAD.most + 4; }
+  ahead() { return this.mine.map(plain); } // my own pushes that aren't played yet, for drawing me without a delay
+}
+return { LEAD, leadFor, Pair };
+})();
+
+// ===== src/app/net.js
+const m_src_app_net_js = (() => {
+// Who is connected, and what they are to each other. Two ways:
+//   tv:   this screen runs and shows the game, and up to two phones are the remotes ('pad').
+//   host: two people far apart, each with the whole game on their own screen ('guest' is the other one). Both run the same rules, see rules/pair.js.
+// Everything that comes in is checked, because anybody with the code can send anything. Nobody's name or address is ever sent.
+const { Link, makeCode } = m_src_app_link_js;
+const { Pair, leadFor } = m_src_rules_pair_js;
+
+const VERSION = 1, clampStick = (v) => (Number.isFinite(v) ? Math.max(-100, Math.min(100, Math.round(v))) : 0);
+const session = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* fine without */ } } };
+const myId = session.get('ft-id') || `${makeCode()}${makeCode()}${makeCode()}`; session.set('ft-id', myId);
+
+class Net {
+  constructor(app) {
+    this.app = app; this.link = new Link(); this.role = ''; this.code = ''; this.people = []; this.me = 0; this.pair = null; this.round = 0; this.host = null; this.heard = 0; this.fixedAt = 0; this.opened = false; this.since = 0; this.tickAt = 0; this.sums = new Map(); this.differ = 0; this.lastLate = 0; this.calmFor = 0; this.sent = '';
+    this.link.onJoin = (id) => { if (this.isGuest) this.hello(id); };
+    this.link.onLeave = (id) => { if (this.isGuest) { if (id === this.host) this.heard = Math.min(this.heard, Date.now() - 5000); } else { const p = this.people.find((q) => q.peer === id); if (p) this.gone(p); } };
+    this.link.onMessage = (d, id) => { if (d && typeof d === 'object') this.got(d, id); };
+    setInterval(() => this.everySecond(), 1000);
+  }
+  get online() { return this.role === 'host' || this.role === 'guest'; }
+  get isGuest() { return this.role === 'knock' || this.role === 'guest' || this.role === 'pad'; }
+  get here() { return this.people.filter((p) => p.here); }
+  get friendHere() { return this.role === 'guest' ? this.opened : this.here.length > 0; }
+
+  // ---------- opening and closing
+  open(role) { // role: 'tv' or 'host'
+    this.close(); this.role = role; this.me = 0; this.code = session.get('ft-code') || makeCode(); session.set('ft-code', this.code); this.since = Date.now();
+    this.link.join(this.code).then(() => { this.opened = this.link.open; this.app.lobby(); }).catch((e) => { console.error(e); this.app.lobby('Couldn’t open a room. Check this device’s internet, then go back and try again.'); });
+  }
+  knock(code) { this.close(); this.role = 'knock'; this.code = code; this.since = Date.now(); this.reach(); }
+  reach() { this.heard = Date.now(); this.link.join(this.code).catch((e) => console.error(e)); }
+  close() { if (this.role) this.say({ t: 'bye' }); this.link.close(); this.role = ''; this.people = []; this.pair = null; this.host = null; this.opened = false; this.sent = ''; }
+  say(d) { if (this.isGuest) { if (this.host) this.link.send(d, this.host); } else for (const p of this.people) if (p.here) this.link.send(d, p.peer); }
+  hello(id) { this.link.send({ t: 'hi', id: myId, v: VERSION, lost: !this.opened }, id); }
+
+  // ---------- messages
+  got(d, id) {
+    if (this.isGuest) {
+      if (d.t === 'ok' && (!this.host || id === this.host)) { const lost = !this.opened, was = this.role; this.host = id; this.heard = Date.now(); this.role = d.role === 'tv' ? 'pad' : 'guest'; this.me = d.seat === 1 ? 1 : 0; this.opened = true; if (was !== this.role || lost) this.app.joined(); return; }
+      if (d.t === 'no' && this.role === 'knock') { const why = d.why === 'full' ? 'That room already has everybody it can take.' : 'That screen runs a different version of the game. Reload the page on both.'; this.close(); this.app.lost(why); return; }
+      if (id !== this.host) return; this.heard = Date.now();
+      if (d.t === 'beat') this.link.send({ t: 'echo', at: d.at }, id);
+      else if (d.t === 'bye') { this.close(); this.app.lost(null); }
+      else if (this.role === 'pad') { if (d.t === 'tv') this.app.padShows(d); }
+      else this.both(d);
+      return;
+    }
+    if (!this.role) return;
+    if (d.t === 'hi') return this.arrives(d, id);
+    const p = this.people.find((q) => q.peer === id); if (!p) return; p.heard = Date.now();
+    if (d.t === 'echo') { const ms = performance.now() - d.at; if (ms >= 0 && ms < 5000) { p.times.push(ms); if (p.times.length > 7) p.times.shift(); } }
+    else if (d.t === 'bye') { this.people = this.people.filter((q) => q !== p); this.app.left(p, true); }
+    else if (d.t === 'away') this.gone(p);
+    else if (this.role === 'tv') { if (!p.here) return; if (d.t === 's') p.stick = { x: clampStick(d.x), z: clampStick(d.z), fast: d.f === 1 }; else if (d.t === 'tap') this.app.tap(d.n, String(d.label)); else if (d.t === 'do') this.app.padDoes(String(d.what), p.seat); }
+    else this.both(d);
+  }
+  arrives(d, id) {
+    if (d.v !== VERSION || typeof d.id !== 'string' || d.id.length > 40) return this.link.send({ t: 'no', why: 'old' }, id);
+    const most = this.role === 'tv' ? 2 : 1; let p = this.people.find((q) => q.id === d.id); const back = !!p;
+    if (!p) {
+      const empty = this.people.length >= most && this.people.find((q) => !q.here); if (this.people.length >= most && !empty) return this.link.send({ t: 'no', why: 'full' }, id);
+      if (empty) { p = empty; p.id = d.id; } else { p = { id: d.id, seat: this.role === 'tv' ? [0, 1].find((s) => !this.people.some((q) => q.seat === s)) : 1 }; this.people.push(p); this.people.sort((a, b) => a.seat - b.seat); }
+    }
+    const again = p.here && p.peer === id && !d.lost; Object.assign(p, { peer: id, here: true, heard: Date.now(), stick: { x: 0, z: 0, fast: false }, times: p.times || [], sent: '' });
+    this.link.send({ t: 'ok', role: this.role, seat: p.seat }, id); for (let i = 0; i < 3; i++) setTimeout(() => this.link.send({ t: 'beat', at: performance.now() }, id), i * 120);
+    if (!again) this.app.arrived(p, back);
+  }
+  gone(p) { if (!p.here) return; p.here = false; p.stick = { x: 0, z: 0, fast: false }; this.app.left(p, false); }
+
+  // ---------- two people, each on their own screen
+  // Only the host starts a room, so both always start the same one. The guest asks.
+  choose(room) { if (this.role === 'guest') this.say({ t: 'want', room }); else if (this.here.length) this.go(room, null); }
+  go(room, save) {
+    const t = [...this.here[0].times].sort((a, b) => a - b), lead = leadFor(t.length ? t[t.length >> 1] : 120); this.round++;
+    this.say({ t: 'go', round: this.round, room, lead, save }); this.begin(room, save, lead);
+  }
+  begin(room, save, lead) { this.pair = new Pair(this.me, lead); this.least = lead; this.sums.clear(); this.lastLate = this.calmFor = 0; this.app.go(room, save); }
+  both(d) {
+    if (d.t === 'i') { if (this.pair && d.round === this.round && !this.pair.hear(d.from, d.list)) this.repair('odd pushes'); }
+    else if (d.t === 'go' && this.role === 'guest') { if (Number.isInteger(d.round) && Number.isInteger(d.lead) && d.lead > 0 && d.lead <= 18 && this.app.roomExists(d.room)) { this.round = d.round; this.begin(d.room, d.save, d.lead); } }
+    else if (d.t === 'want' && this.role === 'host') { if (this.app.roomExists(d.room)) this.go(d.room, null); }
+    else if (d.t === 'pause') this.app.friendPaused(); else if (d.t === 'resume') this.app.friendResumed(); else if (d.t === 'lobby') this.app.friendLobby();
+    else if (d.t === 'late' && this.pair) { this.pair.lead = Math.min(18, this.pair.lead + 1); this.calmFor = 0; }
+    else if (d.t === 'sum' && d.round === this.round) this.same(d.n, d.sum, 'theirs');
+    else if (d.t === 'help' && this.role === 'host') this.repair('asked');
+  }
+  // One step: send my push, and give back both pushes if the other one is here.
+  step(read) { const out = this.pair.make(read); if (out) this.say({ t: 'i', round: this.round, from: out[0], list: out[1] }); return this.pair.take(); }
+  // At every freeze both say what their ghosts add up to. If it ever differs, the host's game is sent over and both go on from there.
+  froze(n, sum) { if (!this.pair) return; this.say({ t: 'sum', round: this.round, n, sum }); this.same(n, sum, 'mine'); }
+  same(n, sum, who) { if (!Number.isInteger(n)) return; const s = this.sums.get(n) || {}; s[who] = sum; this.sums.set(n, s); if (this.sums.size > 50) this.sums.delete(this.sums.keys().next().value); if ('mine' in s && 'theirs' in s) { this.sums.delete(n); if (s.mine !== s.theirs) this.repair('different ghosts'); } }
+  repair(why) { if (Date.now() - this.fixedAt < 2000) return; this.fixedAt = Date.now(); this.differ++; console.warn('out of step:', why); if (this.role === 'guest') this.say({ t: 'help' }); else this.app.sendRoom(); }
+
+  // ---------- a screen with phones as remotes
+  sticks(alone) { const on = alone ? this.here.slice(0, 1) : [0, 1].map((s) => this.people.find((p) => p.seat === s && p.here)); return [0, 1].map((i) => on[i]?.stick || null); }
+  show(what) { if (this.role !== 'tv') return; for (const p of this.people) if (p.here) { const m = { t: 'tv', ...what, you: p.seat, first: p === this.here[0] }, text = JSON.stringify(m); if (text !== p.sent) { p.sent = text; this.link.send(m, p.peer); } } }
+  stick(i) { const text = `${i.x},${i.z},${i.fast}`; if (text !== this.sent) { this.sent = text; this.say({ t: 's', x: i.x, z: i.z, f: i.fast ? 1 : 0 }); } }
+
+  // ---------- once a second: still there?
+  everySecond() {
+    const now = Date.now(), slept = now - this.tickAt > 3000; this.tickAt = now; if (!this.role) return;
+    if (this.isGuest) {
+      if (this.host) this.say({ t: 'beat' }); if (document.hidden || slept) { this.heard = Math.max(this.heard, now - 4000); return; }
+      if (now - this.heard > 7000 && this.opened) { this.opened = false; this.pair = null; this.since = now; this.app.friendLost(); }
+      if (!this.opened) this.app.stillTrying(now - this.since);
+      if (now - this.heard > (this.role === 'knock' ? 30000 : 12000)) { this.host = null; this.reach(); }
+      if (!this.host) for (const id of this.link.peers()) this.hello(id);
+    } else {
+      this.say({ t: 'beat', at: performance.now() }); if (!slept && !document.hidden) for (const p of this.people) if (p.here && now - p.heard > 7000) this.gone(p);
+    }
+    if (this.pair) { // the other's pushes come too late: ask for a longer lead. Quiet for a while: a shorter one again
+      const late = this.pair.late - this.lastLate; this.lastLate = this.pair.late; if (this.app.playing() && late > 2 && late < 40) this.say({ t: 'late' });
+      if (++this.calmFor >= 15 && this.pair.lead > this.least) { this.pair.lead--; this.calmFor = 8; }
+    }
+  }
+  back() { if (this.isGuest && this.host) this.hello(this.host); } // this tab was hidden and is back
+}
+return { Net };
+})();
+
+// ===== src/app/pad.js
+const m_src_app_pad_js = (() => {
+// A phone as the remote for a big screen: a stick and fast forward while you play, and the big screen's own buttons in its menus.
+// The game itself isn't here. The phone only says where its thumb is, and shows what the big screen tells it.
+class RemotePad {
+  constructor(kit) { this.kit = kit; this.menu = ''; this.built = false; this.now = null; }
+  open() {
+    const { $, thumbs, net } = this.kit; this.menu = ''; this.now = null;
+    if (!this.built) { this.built = true; const { stick, fast } = thumbs(); $('padHands').append(stick, fast); for (const [id, what] of [['padRedo', 'redo'], ['padSwap', 'swap'], ['padPause', 'pause']]) $(id).onclick = () => net.say({ t: 'do', what }); }
+    this.shows({ you: net.me, text: 'Connected. Look at the big screen.', menu: [], playing: false });
+  }
+  lost() { this.kit.$('padNews').textContent = 'The connection dropped. Trying to get it back…'; }
+  shows(d) {
+    const { $, el, signSvg, NAME, net } = this.kit, text = (v, most = 200) => String(v ?? '').slice(0, most); this.now = d;
+    const alone = d.mode === 'solo', me = alone ? (d.seat === 1 ? 1 : 0) : d.you === 1 ? 1 : 0, watching = d.playing && alone && !d.first, play = !!d.playing && !watching;
+    $('pad').classList.toggle('moon', me === 1); $('padWho').replaceChildren(signSvg(me), watching ? 'Watching' : NAME[me]); $('padRoom').textContent = d.room ? `${text(d.room, 40)}, loop ${text(d.loop, 6)}` : '';
+    $('padNews').textContent = watching ? 'The other phone is playing alone.' : text(d.text);
+    $('padHands').hidden = !play; $('padRow').hidden = !play; $('padMenu').hidden = play;
+    const mine = Array.isArray(d.ghosts) ? (alone ? (d.ghosts[0] || 0) + (d.ghosts[1] || 0) : d.ghosts[me] || 0) : 0;
+    $('padRedo').style.visibility = $('padSwap').style.visibility = d.freeze ? '' : 'hidden'; $('padRedo').disabled = !mine; $('padRedo').textContent = alone ? 'Undo last' : 'Redo mine'; $('padSwap').hidden = !alone; $('padHands').style.setProperty('--ready', d.freeze ? 0.35 : 1);
+    if (alone) $('padSwap').replaceChildren(signSvg(1 - me), `Be ${NAME[1 - me]}`);
+    const menu = watching ? [{ label: 'Play together', main: true, what: 'together' }] : Array.isArray(d.menu) ? d.menu.slice(0, 60) : [], key = JSON.stringify(menu);
+    if (key === this.menu) return; this.menu = key;
+    $('padMenu').replaceChildren(...menu.map((b, n) => { if (b?.head) return el('h3', '', text(b.head, 60)); const e = el('button', b?.main ? 'main' : '', text(b?.label, 80)); e.type = 'button'; e.onclick = () => net.say(b.what ? { t: 'do', what: b.what } : { t: 'tap', n, label: b.label }); return e; }));
+    $('padMenu').scrollTop = 0;
+  }
+  frame(push) { const on = this.now?.playing; this.kit.net.stick(on ? push : { x: 0, z: 0, fast: false }); }
+}
+return { RemotePad };
+})();
+
 // ===== src/app/main.js
 const m_src_app_main_js = (() => {
-// Joins the rules to the screen, the sound and the players' hands. Screens: home, rooms, settings, play, paused, end.
+// Joins the rules to the screen, the sound and the players' hands. Screens: home, how, link, lobby, pad, rooms, settings, play, paused, end.
 const { T } = m_src_rules_tuning_js;
 const { LEVELS, PARTS } = m_src_rules_levels_js;
 const { Game } = m_src_rules_game_js;
@@ -1726,6 +2126,10 @@ const { Sound } = m_src_app_sound_js;
 const { Hands } = m_src_app_hands_js;
 const { NAME, C } = m_src_app_colors_js;
 const { load, save } = m_src_app_store_js;
+const { moveBody } = m_src_rules_body_js;
+const { Net } = m_src_app_net_js;
+const { RemotePad } = m_src_app_pad_js;
+const { canLink, cleanCode, goodCode, joinAddress, WEB } = m_src_app_link_js;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -1738,23 +2142,93 @@ const store = load(), view = new View($('view')), sound = new Sound(store), hand
 const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => store.calm ?? calmMedia.matches;
 
-let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, skipSaid = false, skipTold = 0, seats = [];
+let screen = 'home', from = 'home', game = null, index = 0, mode = 'two', demo = null, last = 0, owed = 0, wonFor = 0, idle = 0, alone = 0, newsLeft = 0, skipSaid = false, skipTold = 0, seats = [], ahead = null, redoAsked = false, apart = 0;
+
+// ---------- other screens: a friend far away, or a TV with phones as remotes
+const thumbs = (h, seat, turned) => {
+  const stick = el('div', 'stick'), fast = el('button', 'ff'); stick.append(el('b'), el('i')); stick.setAttribute('aria-label', 'Walk'); fast.type = 'button'; fast.setAttribute('aria-label', 'Fast forward'); fast.append(svg([{ d: 'M3 5l9 7-9 7zM12 5l9 7-9 7z', fill: 'currentColor' }]));
+  h.stick(stick, seat, turned); h.button(fast, seat); return { stick, fast };
+};
+const net = new Net({
+  lobby: (text) => lobby(text), playing: () => screen === 'play', roomExists: (i) => Number.isInteger(i) && i >= 0 && i < LEVELS.length,
+  joined() { if (net.role === 'pad') { hands.solo = true; remote.open(); show('pad'); } else { leaveRoom(); show('lobby'); lobby(); } awake(); },
+  lost(why) { leaveRoom(); $('joinNote').textContent = why || 'The other screen closed the game.'; openLink(); },
+  left(p, bye) { // a phone or the friend is gone, maybe only for a moment
+    const who = NAME[p.seat]; if (net.role === 'host' && bye) { leaveRoom(); show('lobby'); return lobby('Your friend left. They can come back with the same link.'); }
+    if (screen === 'play') pause(net.role === 'tv' ? `${who}’s phone went away. It can come back with the same code.` : `${who} dropped out. Waiting for them to come back…`); else if (screen === 'paused') show('paused'); else if (screen === 'rooms') openRooms(); lobby();
+  },
+  arrived(p, back) {
+    if (net.role === 'host') { if (game && game.phase !== 'won') return sendRoom(); if (game) return show('end'); return lobby(); }
+    lobby(); if (screen === 'paused') { show('paused'); if (back) $('pausedText').textContent = `${NAME[p.seat]} is back.`; } else if (screen === 'rooms') openRooms();
+  },
+  go: (i, saved) => begin(i, 'two', saved), sendRoom: () => sendRoom(),
+  friendPaused() { if (screen === 'play') { $('pausedText').textContent = `${NAME[1 - net.me]} paused.`; show('paused'); } }, friendResumed() { if (screen === 'paused' || (screen === 'settings' && from === 'paused')) show('play'); }, friendLobby() { if (game || screen === 'rooms') { leaveRoom(); show('lobby'); lobby(); } },
+  friendLost() { if (net.role === 'pad') remote.lost(); else { if (screen === 'play') { $('pausedText').textContent = 'The connection dropped. Trying to get it back…'; show('paused'); } else if (!game) lobby('The connection dropped. Trying to get it back…'); } },
+  stillTrying(ms) { if (net.role === 'knock' && ms > 15000) lobby('No answer yet. Check the code. If it’s right, put both devices on the same Wi-Fi.'); },
+  padShows: (d) => remote.shows(d), tap(n, label) { const b = padButtons()[n]; if (b && b.label === label) b.press(); },
+  padDoes(what, seat) { if (what === 'together') { if (mode === 'solo' && net.here.length > 1) begin(index, 'two'); } else if (screen !== 'play') return; else if (what === 'pause') pause(`${NAME[seat]} paused.`); else if (what === 'redo') takeBack(mode === 'solo' ? 0 : seat); else if (what === 'swap') swapSeat(); },
+});
+const remote = new RemotePad({ $, el, signSvg, NAME, thumbs: () => thumbs(hands, 0), net, leave: () => leaveNet() });
+const sendRoom = () => { if (game && net.here.length) net.go(index, game.phase === 'won' ? null : game.pack()); };
+function leaveNet() { net.close(); hands.remote = [null, null]; leaveRoom(); if (/[?&](join|tv)\b/.test(location.search)) try { history.replaceState(null, '', location.pathname + (/net=local/.test(location.search) ? '?net=local' : '')); } catch { /* stays as it is */ } show('home'); }
+function openLink() { $('canLink').hidden = !canLink; $('cantLink').hidden = canLink; $('webLink').href = WEB; show('link'); }
+function openRoomFor(role) { sound.unlock(); net.open(role); if (role === 'tv') try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* fine in a window too */ } show('lobby'); lobby(); }
+function arriveByLink() { const q = new URLSearchParams(location.search), code = cleanCode(q.get('join')); if (!canLink) return; if (goodCode(code)) { net.knock(code); show('lobby'); lobby(); } else if (q.has('tv')) openRoomFor('tv'); }
+// Keeps the screen on while several devices play: a TV nobody touches would go dark.
+let lock = null; async function awake() { if (net.role && !document.hidden && (!lock || lock.released)) try { lock = await navigator.wakeLock?.request('screen'); } catch { /* it may still go dark */ } }
+function lobby(text = '') {
+  if (!net.role) return; const tv = net.role === 'tv', n = net.here.length, host = tv || net.role === 'host', ready = tv ? n > 0 : net.friendHere, people = $('lobbyPeople');
+  $('lobbyTitle').textContent = tv ? (n > 1 ? 'Both phones are in' : 'Scan this with your phone. It becomes the remote.') : net.role === 'host' ? (ready ? 'Your friend is here' : 'Invite your friend') : net.role === 'guest' ? 'You’re in' : 'Joining…';
+  $('lobbyCode').lastElementChild.textContent = net.code; $('lobbyCode').hidden = net.role === 'guest'; $('qr').hidden = !host || (tv ? n > 1 : ready); if (host) drawQr(joinAddress(net.code));
+  $('lobbyText').textContent = text || (!net.opened ? 'Opening the room…' : tv ? (n ? (n === 1 ? 'One more phone can join. Or play alone.' : 'Look up here. Your phones are only the remotes.') : 'Point the phone’s camera at the square. One phone plays alone, two play together.') : ready ? `You’re ${NAME[net.me]}. Either of you can start.` : 'Send the link, or let them scan the square. This page has to stay open.');
+  people.replaceChildren(...(host && !tv ? [] : tv ? net.people : []).map((p) => { const li = el('li', p.here ? '' : 'out'); li.style.color = C.world[p.seat]; li.append(signSvg(p.seat), p.here ? NAME[p.seat] : `${NAME[p.seat]} (gone)`); return li; }));
+  $('lobbyGo').hidden = $('lobbyRooms').hidden = !ready; $('lobbyGo').textContent = !tv ? 'Play' : n > 1 ? 'Play together' : 'Play alone'; $('share').hidden = net.role !== 'host' || ready; $('share').classList.toggle('main', !ready);
+}
+let qrFor = ''; function drawQr(text) {
+  if (qrFor === text) return; const make = globalThis.qrcode; if (!make) { if (!document.getElementById('qrjs')) { const t = el('script'); t.id = 'qrjs'; t.src = 'vendor/qrcode.js'; t.onload = () => drawQr(text); document.head.append(t); } return; }
+  qrFor = text; const q = make(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(), c = $('qr'), g = c.getContext('2d'); c.width = c.height = (n + 8) * 8; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); g.fillStyle = '#14122b'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * 8, (y + 4) * 8, 8, 8);
+}
+// What the phones show: the same buttons as the menu on the big screen, or, while playing, the stick.
+function padButtons() {
+  if (screen === 'play' || screen === 'home' || screen === 'oops') return [];
+  return [...$(screen).querySelectorAll('button, h3')].filter((b) => b.offsetParent !== null && !b.disabled && !['lobbyLeave', 'pauseSet'].includes(b.id)).map((b) => (b.tagName === 'H3' ? { head: b.textContent } : { label: b.getAttribute('aria-label') || b.textContent, main: b.classList.contains('main'), press: () => b.click() }));
+}
+let toldAt = 0; function tellPads(now) {
+  if (now - toldAt < 90) return; toldAt = now; const menu = padButtons().map((b) => (b.head ? { head: b.head } : { label: b.label, main: b.main }));
+  net.show({ playing: screen === 'play', mode, seat: game ? game.seat : 0, room: game ? LEVELS[index].name : '', loop: game ? game.number : 0, freeze: !!game && game.phase === 'freeze', ghosts: game ? [0, 1].map((s) => game.ghostsOf(s).length) : [0, 0], menu,
+    text: screen === 'play' ? $('news').textContent : screen === 'end' ? `Everyone’s home. ${$('score').textContent}` : screen === 'paused' ? $('pausedText').textContent || 'Paused' : screen === 'lobby' ? $('lobbyText').textContent : screen === 'rooms' ? 'Pick a room' : '' });
+}
 
 // ---------- screens
-const SCREENS = ['home', 'rooms', 'settings', 'paused', 'end', 'oops'];
+const SCREENS = ['home', 'how', 'link', 'lobby', 'pad', 'rooms', 'settings', 'paused', 'end', 'oops'];
+const wide = matchMedia('(orientation: landscape)'), everywhere = (cls) => document.querySelectorAll(`#play .${cls}`);
+// Flat on the table: two people at one touch screen, one at each end.
+const onTable = () => !!game && mode === 'two' && !net.role && hands.kind === 'touch' && store.table;
 function show(name) {
   screen = name;
   for (const s of SCREENS) $(s).hidden = s !== name;
   $('play').hidden = !(name === 'play' || name === 'paused' || name === 'end' || (name === 'settings' && from === 'paused'));
-  hands.release(); hands.rest();
+  hands.release(); hands.rest(); document.querySelector('.flipped')?.remove();
+  if (name === 'paused') {
+    const all = net.role !== 'tv' || mode === 'solo' ? net.role !== 'tv' || net.here.length > 0 : net.here.length > 1; $('resume').disabled = !(all && (!net.online || net.friendHere)); $('restart').disabled = $('resume').disabled;
+    $('flip').hidden = !(mode === 'two' && !net.role && hands.kind === 'touch'); $('flip').textContent = store.table ? 'Play side by side' : 'Play flat on the table'; $('quit').textContent = net.role ? 'Leave this room' : 'Quit to home';
+  }
   if (name === 'play') document.activeElement?.blur?.(); else if (hands.kind !== 'touch' && last) $(name).querySelector('button.main, button')?.focus({ preventScroll: true });
 }
 function start(i, m) {
-  index = i; mode = m; game = new Game(LEVELS[i], m); hands.solo = m === 'solo'; view.reset(); owed = wonFor = idle = 0; sound.beat = -1;
+  if (net.online) return net.choose(i);
+  begin(i, net.role === 'tv' && net.here.length < 2 ? 'solo' : m);
+}
+function begin(i, m, saved = null) {
+  index = i; mode = m; game = new Game(LEVELS[i], m); if (saved) game.unpack(saved); ahead = null; redoAsked = false; awake(); hands.solo = m === 'solo' || net.online; $('pausedText').textContent = ''; view.reset(); owed = wonFor = idle = 0; sound.beat = -1;
   $('roomName').textContent = LEVELS[i].name; buildHands(); show('play'); freezeNews();
 }
-function goHome() { game = null; view.reset(); newDemo(); show('home'); }
-function pause() { if (screen === 'play' && game.phase !== 'won') show('paused'); }
+function goHome() { if (net.online) net.say({ t: 'lobby' }); leaveRoom(); show(net.role ? 'lobby' : 'home'); if (net.role) lobby(); }
+function leaveRoom() { game = null; net.pair = null; view.reset(); newDemo(); }
+function pause(why = '') { if (screen === 'play' && game.phase !== 'won') { if (net.online) net.say({ t: 'pause' }); $('pausedText').textContent = why; show('paused'); flipped(why || 'Paused'); } }
+function resume() { if (net.online) net.say({ t: 'resume' }); show('play'); }
+// On a table, the line that matters is there a second time, turned to Moon.
+function flipped(text) { if (onTable()) $(screen).append(el('p', 'flipped', text)); }
 function openSettings(back) {
   from = back; $('music').value = store.music; $('sfx').value = store.sfx; $('calm').checked = calm();
   const k = $('keys'); k.replaceChildren();
@@ -1762,18 +2236,20 @@ function openSettings(back) {
   show('settings');
 }
 function openRooms() {
+  if (net.online) mode = 'two'; else if (net.role === 'tv' && net.here.length < 2) mode = 'solo';
   const list = $('roomList'); list.replaceChildren();
   LEVELS.forEach((l, i) => {
     if (i % 8 === 0) list.append(el('h3', '', PARTS[i / 8]));
     const b = el('button'), n = store.stars[`${l.id}-${mode}`] || 0, marks = el('span', 'marks'); b.type = 'button'; marks.append(star(n > 0), star(n > 1)); b.setAttribute('aria-label', `${i + 1}. ${l.name}, ${n} of 2 stars`);
     b.append(el('b', '', `${i + 1}. ${l.name}`), marks); b.onclick = () => start(i, mode); list.append(b);
   });
+  $('roomsFor').hidden = net.online; $('asTwo').disabled = net.role === 'tv' && net.here.length < 2;
   for (const [id, m] of [['asTwo', 'two'], ['asOne', 'solo']]) { $(id).classList.toggle('main', mode === m); $(id).setAttribute('aria-pressed', String(mode === m)); }
   show('rooms');
 }
 function back() {
-  if (screen === 'rooms') show('home'); else if (screen === 'settings') show(from === 'paused' ? 'paused' : 'home');
-  else if (screen === 'paused') show('play'); else if (screen === 'play') pause(); else if (screen === 'end') goHome();
+  if (screen === 'rooms') show(net.role ? 'lobby' : 'home'); else if (screen === 'how' || screen === 'link') show('home'); else if (screen === 'lobby') leaveNet(); else if (screen === 'settings') show(from === 'paused' ? 'paused' : 'home');
+  else if (screen === 'paused') { if (!$('resume').disabled) resume(); } else if (screen === 'play') pause(); else if (screen === 'end') goHome();
 }
 const star = (on) => svg([{ d: 'M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z', fill: on ? C.ink : 'none', stroke: on ? C.ink : C.quiet, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }]);
 const loops = (n) => (n === 1 ? 'one loop' : `${n} loops`);
@@ -1783,37 +2259,37 @@ function showEnd() {
   $('stars').replaceChildren(star(true), star(r.stars > 1)); $('stars').setAttribute('aria-label', r.stars > 1 ? 'Two stars of two' : 'One star of two');
   $('score').textContent = r.stars > 1 ? `Home in ${loops(r.used)}, the fewest possible.${r.tries > r.used ? ` It took ${r.tries} tries, and tries are free.` : ''}` : `Home in ${loops(r.used)}. The fewest possible is ${r.par}.`;
   $('next').textContent = lastRoom ? 'Home' : 'Next room'; $('endHome').hidden = lastRoom;
-  show('end');
+  show('end'); flipped($('score').textContent);
 }
 
 // ---------- the strip under the field: one card, and on a touch screen one set of controls, for each pair of hands
 function buildHands() {
-  const box = $('hands'); box.replaceChildren(); seats = [];
-  $('play').classList.toggle('thumbs', hands.kind === 'touch'); $('play').classList.toggle('alone', mode === 'solo');
-  box.classList.toggle('touch', hands.kind === 'touch');
-  box.classList.toggle('pads', hands.kind === 'touch');
-  for (const s of mode === 'solo' ? [0] : [0, 1]) {
-    const h = el('div', `hand s${s}${mode === 'solo' ? ' only' : ''}`), card = el('div', 'card'), slots = [];
-    for (const w of mode === 'solo' ? [0, 1] : [s]) {
+  const box = $('hands'), tv = net.role === 'tv', touch = hands.kind === 'touch' && !tv, table = onTable(), one = mode === 'solo' || net.online; box.replaceChildren(); seats = [];
+  $('play').className = `${table ? 'table' : touch ? 'thumbs' : ''}${one ? ' alone' : ''}${tv ? ' big' : ''}`; document.body.classList.toggle('table', table); view.table = table ? (wide.matches ? 'wide' : 'tall') : '';
+  box.className = touch && !table ? 'touch pads' : '';
+  for (const s of net.online ? [net.me] : mode === 'solo' ? [0] : [0, 1]) {
+    const h = el('div', `hand s${s}${one ? ' only' : ''}`), card = el('div', 'card'), slots = [];
+    if (table) { const c = el('div', 'clock'), line = el('div', 'bar'); line.append(el('i')); line.style.flex = '1'; c.append(el('span', 'secs', '10'), line); card.append(c); }
+    for (const w of one ? (s ? [1, 0] : [0, 1]) : [s]) {
       const who = el('span', 'who'); who.style.color = C.world[w]; who.append(signSvg(w), NAME[w]);
       const row = el('span', 'slots'); row.style.setProperty('--c', C.world[w]); const spots = Array.from({ length: T.GHOSTS_EACH }, () => { const q = el('span'); row.append(q); return q; });
       row.setAttribute('aria-label', `${NAME[w]}’s ghosts`); card.append(who, row); slots.push({ w, spots });
     }
-    const redo = el('button', 'redo'); redo.type = 'button'; const fill = el('i'); redo.append(fill, el('b', '', mode === 'solo' ? 'Undo last' : 'Redo mine')); redo.onclick = () => { if (screen === 'play' && game.dropNewest(s)) after(); }; card.append(redo);
+    const redo = el('button', 'redo'); redo.type = 'button'; const fill = el('i'); redo.append(fill, el('b', '', mode === 'solo' ? 'Undo last' : 'Redo mine')); redo.onclick = () => takeBack(s); card.append(redo);
     let swap = null; if (mode === 'solo') { swap = el('button', 'swap'); swap.type = 'button'; swap.onclick = swapSeat; card.append(swap); }
-    h.append(card);
-    if (hands.kind !== 'touch') {
-      const pad = hands.pads[s] || (mode === 'solo' && hands.pads[0]);
-      h.append(el('div', 'keys', pad ? 'Stick to walk, A is ▸▸ (hold it here to redo)' : mode === 'solo' ? 'Arrows or W A S D to walk, Space is ▸▸, Q changes who you are' : s ? 'Arrow keys to walk, Enter is ▸▸ (hold it here to redo)' : 'W A S D to walk, E is ▸▸ (hold it here to redo)'));
+    if (!touch) {
+      const pad = hands.pads[s] || (one && hands.pads[0]);
+      h.append(card, el('div', 'keys', tv ? (mode === 'solo' ? 'The phone is the remote' : `${NAME[s]}’s phone is the remote`) : pad ? 'Stick to walk, A is ▸▸ (hold it here to redo)' : one ? `Arrows or W A S D to walk, Space is ▸▸${net.online ? ' (hold it here to redo)' : ', Q changes who you are'}` : s ? 'Arrow keys to walk, Enter is ▸▸ (hold it here to redo)' : 'W A S D to walk, E is ▸▸ (hold it here to redo)'));
     } else {
-      const pad = el('div', 'pad'), stick = el('div', 'stick'), fast = el('button', 'ff');
-      stick.append(el('b'), el('i')); stick.setAttribute('aria-label', 'Walk'); fast.type = 'button'; fast.setAttribute('aria-label', 'Fast forward'); fast.append(svg([{ d: 'M3 5l9 7-9 7zM12 5l9 7-9 7z', fill: 'currentColor' }]));
-      pad.append(...(s ? [fast, stick] : [stick, fast])); hands.stick(stick, s); hands.button(fast, s); h.append(pad);
+      const pad = el('div', 'pad'), { stick, fast } = thumbs(hands, one ? 0 : s, () => (!table ? 0 : wide.matches ? (s ? -90 : 90) : s ? 180 : 0));
+      if (table) { const news = el('p', 'news'); pad.append(stick, card, fast); h.append(news, pad); } else { pad.append(...(s && !one ? [fast, stick] : [stick, fast])); h.append(card, pad); }
     }
     box.append(h); seats.push({ s, h, slots, redo, fill, swap });
   }
-  refreshHands();
+  secsShown = ''; refreshHands();
 }
+// Takes back somebody's newest ghost. Online it travels with the next push, so both devices do it at the same step.
+function takeBack(s) { if (screen !== 'play' || game.phase !== 'freeze') return; if (net.online) redoAsked = true; else if (game.dropNewest(s)) after(); }
 function refreshHands() {
   $('loopNo').textContent = `Loop ${game.number}`;
   $('hands').classList.toggle('running', game.phase !== 'freeze');
@@ -1823,14 +2299,15 @@ function refreshHands() {
     if (q.swap) { q.h.style.setProperty('--c', C.world[game.seat]); q.swap.replaceChildren(signSvg(1 - game.seat), `Be ${NAME[1 - game.seat]}`); }
   }
 }
-function swapSeat() { if (screen === 'play' && game.chooseSeat(1 - game.seat)) after(); }
+function swapSeat() { if (screen === 'play' && !net.online && game.chooseSeat(1 - game.seat)) after(); }
 const after = () => { react(); refreshHands(); freezeNews(); };
 
 // ---------- one line of news, always beside the field and never on it
-function say(text, seconds = 0) { if ($('news').textContent !== text) $('news').textContent = text; newsLeft = seconds; }
+function say(text, seconds = 0) { for (const n of everywhere('news')) if (n.textContent !== text) n.textContent = text; newsLeft = seconds; }
 function freezeNews() {
-  const l = LEVELS[index], n = game.number, me = NAME[game.seat], full = game.seats.filter((s) => game.full(s));
+  const l = LEVELS[index], n = game.number, me = NAME[net.online ? net.me : game.seat], full = game.seats.filter((s) => game.full(s));
   if (full.length) return say(full.length === 2 ? 'You both have 3 ghosts, the most. Redo one, or your next run won’t leave a ghost.' : `${NAME[full[0]]} has 3 ghosts, the most. Redo one, or the next run won’t leave a ghost.`);
+  if (n === 1 && !game.tapes.length && net.online) return say(`You’re ${me}. ${index === 0 ? 'Get everyone home. The clock starts when somebody moves.' : `New: ${l.idea}`}`);
   if (n === 1 && !game.tapes.length) return say(index === 0 ? (mode === 'solo' ? `Get everyone home. You’re ${me} first. The clock starts when you move.` : 'Get everyone home. The clock starts when somebody moves.') : `New: ${l.idea}`);
   if (n >= (mode === 'solo' ? l.soloPar : l.par) + 2) return say(mode === 'solo' ? l.soloHint : l.hint);
   if (!game.tapes.length) return say('Time is stopped. Take as long as you like. Drag the room to look around.');
@@ -1851,18 +2328,26 @@ function react() {
     if (e.type === 'break') say(`${NAME[e.seat]}’s ghost ${e.loop} broke: ${{ gate: 'the gate was shut', wall: 'the lift was in its way', floor: 'its floor wasn’t there' }[e.why]}.`, 5);
     if (e.type === 'go') { say(''); skipSaid = skipTold >= 4; idle = 0; sound.beat = -1; refreshHands(); }
     if (e.type === 'rewind') { sound.play(game.rewindLength < T.REWIND ? 'short' : 'rewind'); say(e.kept ? '' : 'That run wasn’t kept: three ghosts is the most.'); refreshHands(); }
-    if (e.type === 'freeze') { view.reset(); hands.rest(); refreshHands(); freezeNews(); lit(); }
+    if (e.type === 'freeze') { if (net.online) net.froze(game.number, game.sum()); view.reset(); hands.rest(); refreshHands(); freezeNews(); lit(); }
     if (e.type === 'drop') { sound.play('drop'); refreshHands(); freezeNews(); }
     if (e.type === 'won') { sound.play('won'); say(''); wonFor = 0; }
   }
 }
 // Ghosts that start the next loop on their own bridge light it at once, before anybody moves.
 function lit() { game.loop.real.forEach((r, i) => { if (r) { sound.play('real', game.room.pieces[i].owner); view.draw(game, $('field').getBoundingClientRect(), 0, 0); view.shine(i); } }); }
+// Online my push is played a few steps later. So that I never feel that, my own figure is drawn where those pushes will take it.
+function think() {
+  const b = net.online && net.pair && game.loop.live.find((q) => q.seat === net.me); if (!b || b.out || game.fast || !(game.phase === 'run' || (game.phase === 'freeze' && game.armed[net.me]))) { ahead = null; return; }
+  const me = { ...b }; let left = T.LOOP - game.loop.t; for (const i of net.pair.ahead()) { if (left-- <= 0 || me.out) break; moveBody(game.room, me, net.me, i, game.loop); }
+  const now = { x: me.x, y: me.y, z: me.z }; ahead = me.out ? null : { seat: net.me, was: ahead?.now || now, now };
+}
 function playStep() {
-  const inputs = mode === 'solo' ? [hands.read(0)] : [hands.read(0), hands.read(1)];
-  hands.stepped();
-  for (let n = game.fast ? T.FAST : 1; n > 0; n--) game.tick(inputs);
-  react();
+  let inputs;
+  if (net.online) {
+    if (!net.pair) return; inputs = net.step(() => { const i = { ...hands.read(0), redo: redoAsked }; redoAsked = false; hands.stepped(); return i; });
+    if (!inputs) { if (++apart === 90) say(`Waiting for ${NAME[1 - net.me]}…`); return; } if (apart >= 90) { if (game.phase === 'freeze') freezeNews(); else say(''); } apart = 0;
+  } else { if (net.role === 'tv') hands.remote = net.sticks(mode === 'solo'); inputs = mode === 'solo' ? [hands.read(0)] : [hands.read(0), hands.read(1)]; hands.stepped(); }
+  const had = game.tapes.length; game.play(inputs); react(); if (game.tapes.length < had) { refreshHands(); freezeNews(); } think();
   if (game.phase === 'run') {
     if (mode === 'two' && inputs[0].fast !== inputs[1].fast && !game.fast) { if (++alone === 20) say(`${NAME[inputs[0].fast ? 1 : 0]}, hold ▸▸ too to skip ahead.`, 2.5); } else alone = 0;
     sound.rhythm(game.loop.t, game.loop.ghosts.filter((g) => g.alive).length);
@@ -1890,13 +2375,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   try {
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-    hands.poll(); view.calm = calm();
-    const live = screen === 'play' || screen === 'end', run = live || screen === 'home' || screen === 'rooms' || (screen === 'settings' && from === 'home');
-    if (run) { owed = Math.min(owed + dt * T.STEPS_PER_SECOND, 8); while (owed >= 1) { owed--; if (screen === 'play') playStep(); else if (!live && !view.calm) demoStep(); } }
+    hands.poll(); view.calm = calm(); if (screen === 'pad') { remote.frame(hands.read(0)); hands.stepped(); return; }
+    if (net.role === 'tv') tellPads(now);
+    const live = screen === 'play' || screen === 'end', run = live || ['home', 'rooms', 'how', 'link', 'lobby'].includes(screen) || (screen === 'settings' && from === 'home');
+    if (run) { owed = Math.min(owed + dt * T.STEPS_PER_SECOND, 8); while (owed >= 1) { owed--; if (screen === 'play') { playStep(); if (net.pair?.behind) playStep(); } else if (!live && !view.calm) demoStep(); } }
     const g = game || demo.game;
-    if (game) { view.draw(g, $('field').getBoundingClientRect(), owed, dt, {}); hud(); }
+    if (game) { view.draw(g, $('field').getBoundingClientRect(), owed, dt, { ahead: screen === 'play' ? ahead : null }); hud(); }
     else { // at home the room plays between the words and the buttons, or beside them on a wide screen
-      const side = innerWidth > innerHeight * 1.25, home = screen === 'home' && !side, top = home ? $('home').querySelector('.lead').getBoundingClientRect().bottom + 12 : side ? 24 : innerHeight * 0.45, low = home ? $('menu').getBoundingClientRect().top - 12 : innerHeight - 16, left = side ? innerWidth * 0.5 : 12;
+      const side = innerWidth > innerHeight * 1.25, home = screen === 'home' && !side; if (!game) view.table = ''; const top = home ? $('home').querySelector('.lead').getBoundingClientRect().bottom + 12 : side ? 24 : innerHeight * 0.45, low = home ? $('menu').getBoundingClientRect().top - 12 : innerHeight - 16, left = side ? innerWidth * 0.5 : 12;
       view.draw(g, { left, top, width: innerWidth - left - (side ? 40 : 12), height: Math.max(90, low - top) }, owed, dt, { still: true, names: true });
     }
   } catch (e) { broke(e); }
@@ -1904,19 +2390,27 @@ function frame(now) {
 let secsShown = '';
 function hud() {
   const t = game.phase === 'rewind' ? T.LOOP * game.rewindLeft / game.rewindLength : game.loop.t, left = (T.LOOP - t) / T.STEPS_PER_SECOND, text = game.phase === 'run' && left < 3 ? left.toFixed(1) : String(Math.ceil(left));
-  const label = game.fast ? `${text} ▸▸` : text; if (label !== secsShown) $('secs').textContent = secsShown = label;
-  $('bar').firstElementChild.style.transform = `scaleX(${left / 10})`;
+  const label = game.fast ? `${text} ▸▸` : text; if (label !== secsShown) { secsShown = label; for (const e of everywhere('secs')) e.textContent = label; }
+  for (const e of everywhere('bar')) e.firstElementChild.style.transform = `scaleX(${left / 10})`;
   for (const q of seats) q.fill.style.transform = `scaleX(${game.phase === 'freeze' ? game.redo[mode === 'solo' ? game.seat : q.s] / T.REDO_HOLD : 0})`;
 }
 function broke(e) { if (screen === 'oops') return; console.error(e); $('oopsText').textContent = `Your stars are safe. What went wrong: ${e?.message || e}`; show('oops'); }
 
 // ---------- wiring
 const firstOpen = (m) => { const i = LEVELS.findIndex((l) => !store.stars[`${l.id}-${m}`]); return i < 0 ? 0 : i; };
-$('play2').onclick = () => start(firstOpen('two'), 'two'); $('play1').onclick = () => start(firstOpen('solo'), 'solo');
+$('play2').onclick = () => (hands.kind === 'touch' ? show('how') : start(firstOpen('two'), 'two'));
+for (const [id, table] of [['onTable', true], ['sideBySide', false]]) $(id).onclick = () => { store.table = table; save(store); start(firstOpen('two'), 'two'); };
+$('flip').onclick = () => { store.table = !store.table; save(store); buildHands(); freezeNews(); show('play'); if (game.phase !== 'freeze') say(''); };
+wide.addEventListener('change', () => { if (onTable()) view.table = wide.matches ? 'wide' : 'tall'; });
+ $('play1').onclick = () => start(firstOpen('solo'), 'solo');
 $('asTwo').onclick = () => { mode = 'two'; openRooms(); }; $('asOne').onclick = () => { mode = 'solo'; openRooms(); };
+$('linkBtn').onclick = () => { $('joinNote').textContent = ''; openLink(); }; $('asTv').onclick = () => openRoomFor('tv'); $('asHost').onclick = () => openRoomFor('host');
+$('joinForm').onsubmit = (e) => { e.preventDefault(); const c = cleanCode($('joinCode').value); if (!goodCode(c)) { $('joinNote').textContent = 'A code is four letters or numbers, like the one on the other screen.'; return; } $('joinCode').blur(); net.knock(c); show('lobby'); lobby(); };
+$('lobbyGo').onclick = () => { const m = net.role === 'tv' && net.here.length < 2 ? 'solo' : 'two'; start(firstOpen(m), m); }; $('lobbyRooms').onclick = openRooms; $('lobbyLeave').onclick = leaveNet; $('padLeave').onclick = leaveNet;
+$('share').onclick = async () => { const url = joinAddress(net.code); try { if (navigator.share) await navigator.share({ title: 'Fractured Time', url }); else { await navigator.clipboard.writeText(url); lobby('Link copied. Paste it to your friend, and keep this page open.'); } } catch (e) { if (e?.name !== 'AbortError') lobby(`Send them this: ${url}`); } };
 $('roomsBtn').onclick = openRooms; $('setBtn').onclick = () => openSettings('home');
 for (const b of document.querySelectorAll('.back')) b.onclick = back;
-$('pauseBtn').onclick = pause; $('resume').onclick = () => show('play'); $('restart').onclick = () => start(index, mode); $('pauseSet').onclick = () => openSettings('paused'); $('quit').onclick = goHome;
+$('pauseBtn').onclick = () => pause(); $('resume').onclick = resume; $('restart').onclick = () => start(index, mode); $('pauseSet').onclick = () => openSettings('paused'); $('quit').onclick = goHome;
 $('next').onclick = () => (index === LEVELS.length - 1 ? goHome() : start(index + 1, mode)); $('again').onclick = () => start(index, mode); $('endHome').onclick = goHome;
 $('reload').onclick = () => { game = null; goHome(); };
 for (const n of ['music', 'sfx']) $(n).oninput = () => { store[n] = +$(n).value; save(store); sound.volume(); if (n === 'sfx') sound.play('real'); };
@@ -1925,6 +2419,7 @@ for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, () => sou
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hands.setKind('touch'); }, true);
 hands.onKind = () => { if (game) buildHands(); };
 hands.onKey = (e) => {
+  if (e.target?.id === 'joinCode') return false;
   if (e.code === 'Escape' || (e.code === 'KeyP' && (screen === 'play' || screen === 'paused'))) { if (!e.repeat) back(); return true; }
   if (screen !== 'play') return false;
   hands.setKind('keys');
@@ -1942,22 +2437,22 @@ hands.onPad = (what) => {
   if (a?.type === 'range' && (what === 'left' || what === 'right')) { a.value = +a.value + (what === 'left' ? -1 : 1); a.dispatchEvent(new Event('input')); return; }
   all[(i + (what === 'up' || what === 'left' ? -1 : 1) + all.length) % all.length]?.focus();
 };
-for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n, () => { hands.poll(); if (n === 'gamepaddisconnected') pause(); if (game) buildHands(); });
-const hide = () => { pause(); hands.release(); sound.quiet(true); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else { last = performance.now(); sound.quiet(false); } });
+for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n, () => { hands.poll(); if (n === 'gamepaddisconnected') pause('A controller was unplugged.'); if (game) buildHands(); });
+const hide = () => { if (net.role === 'pad') net.say({ t: 'away' }); pause(); hands.release(); sound.quiet(true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else { last = performance.now(); sound.quiet(false); net.back(); awake(); } });
 addEventListener('pagehide', hide);
 addEventListener('error', (e) => { if (e.error) console.error('caught', e.error); });
 addEventListener('unhandledrejection', (e) => console.error('caught', e.reason));
 for (const n of ['gesturestart', 'dblclick']) addEventListener(n, (e) => e.preventDefault(), { passive: false });
 
-globalThis.fracturedTime = { get game() { return game; }, get screen() { return screen; }, view, hands, LEVELS, follower }; // for the tests and bug reports
+globalThis.fracturedTime = { net, get ahead() { return ahead; }, get game() { return game; }, get screen() { return screen; }, view, hands, LEVELS, follower }; // for the tests and bug reports
 // Dragging the room while time is stopped turns it a little.
 let drag = null; const canvas = $('view');
 canvas.addEventListener('pointerdown', (e) => { drag = { id: e.pointerId, x: e.clientX, yaw: view.yaw }; });
-addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && (!game || game.phase === 'freeze' || game.phase === 'won')) view.yaw = Math.max(-0.9, Math.min(0.9, drag.yaw - (e.clientX - drag.x) * 0.006)); });
+addEventListener('pointermove', (e) => { if (drag && !view.table && e.pointerId === drag.id && (!game || game.phase === 'freeze' || game.phase === 'won')) view.yaw = Math.max(-0.9, Math.min(0.9, drag.yaw - (e.clientX - drag.x) * 0.006)); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; });
 view.onLost = () => pause();
-newDemo(); show('home'); requestAnimationFrame(frame);
+newDemo(); show('home'); arriveByLink(); requestAnimationFrame(frame);
 return {  };
 })();
 </script>

@@ -26,3 +26,9 @@
 - Found by the solver: a first draft of Shut the Door could be done in one loop, and one of The Big Turn came down to a split second. Both got a second gate.
 - Found by looking: stepping off a ledge said "That's only there for Sun" (now only on a friend's piece), signs on sideways gates lay on their side, and an open gate looked like a shut one from the side (its beam now turns green).
 - Caleb asked for the four home buttons stacked at the bottom: Just me, Two players, Rooms, Settings. The room now plays between the words and the buttons, or beside them on a wide screen.
+
+## Jan 1, 2027: a table, a TV and online
+- Caleb asked to play online, with joysticks on either side of the screen for tabletop, and on a TV or a phone with the phone as the remote. Then: ship tabletop as soon as possible.
+- Two players on a touch screen now picks *Flat on the table* (a strip at each end, turned to its player, the room from nearly above) or *Side by side*. Pause can switch.
+- *TV and online*: a big screen with one or two phones as remotes, or two people each on their own screen. Online both devices run the same rules and swap only pushes (`rules/pair.js`). The finding of each other is Trystero, as in CLAWGames.
+- The repo and its web page have been public since about 3:05 PM that day.

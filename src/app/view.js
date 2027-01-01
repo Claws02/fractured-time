@@ -58,7 +58,7 @@ function figure(world, ghost) {
 export class View {
   constructor(canvas) {
     this.canvas = canvas; this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.pull = 0; this.key = ''; this.fx = []; this.every = 1; this.frames = 0;
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 200); this.now = 0; this.calm = false; this.yaw = 0; this.table = ''; this.pull = 0; this.key = ''; this.fx = []; this.every = 1; this.frames = 0;
     this.scene.background = paint(16, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); C.sky.forEach((c, i) => q.addColorStop(i / (C.sky.length - 1), c)); g.fillStyle = q; g.fillRect(0, 0, w, h); }); this.sky = new THREE.HemisphereLight('#cfd8ff', '#4a4f80', 1.5); this.sun = new THREE.DirectionalLight('#fff1d8', 2.1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.scene.add(this.sky, this.sun, this.sun.target);
     const pos = []; for (let i = 0; i < 220; i++) pos.push((noise(i) - 0.5) * 120, -14 - noise(i + 300) * 26, (noise(i + 600) - 0.5) * 110); const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: C.ink, size: 2.2, sizeAttenuation: false, transparent: true })); this.scene.add(this.stars);
     this.signs = [0, 1].map((w) => signPicture(w, C.world[w])); this.darkSigns = [0, 1].map((w) => signPicture(w, '#141a2b'));
@@ -141,12 +141,12 @@ export class View {
   // Puts the whole room inside rect (page pixels), from as good an angle as the shape of the screen allows.
   fit(rect) {
     const room = this.room, target = this.mid, pts = []; for (const x of [0, room.W]) for (const z of [0, room.D]) pts.push(V(x, z ? -0.95 : -0.1, z)); const high = room.F > 2 ? 3.3 : room.F > 1 ? 2.6 : 1.5; for (const x of [0.5, room.W - 0.5]) pts.push(V(x, high, 0.5));
-    const yaw = this.yaw, key = `${[rect.left, rect.top, rect.width, rect.height, this.w, this.h].map(Math.round)}`;
+    const yaw = this.yaw, flat2 = this.table, key = `${[!!flat2, rect.left, rect.top, rect.width, rect.height, this.w, this.h].map(Number).map(Math.round)}`;
     const place = (pitch, dist, turn = 0) => { const cam = this.cam; cam.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(turn) * Math.cos(pitch) * dist); cam.up.set(0, 1, 0); cam.lookAt(target); cam.updateMatrixWorld(); };
     const extent = () => { let a = 9, b = -9, c = 9, d = -9; for (const p of pts) { const q = p.clone().project(this.cam); a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); } return [a, b, c, d]; };
     if (key !== this.fitKey) {
       this.fitKey = key; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); let best = null;
-      for (let deg = 40; deg <= 62; deg += 2) { let lo = 6, hi = 120; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; place(deg * Math.PI / 180, mid); const [a, b, c, d] = extent(); if ((b - a) / 2 * this.w > rect.width || (d - c) / 2 * this.h > rect.height) lo = mid; else hi = mid; } const score = hi * (1 - (deg - 40) * 0.006); if (!best || score < best.score) best = { score, pitch: deg * Math.PI / 180, dist: hi }; }
+      for (let deg = flat2 ? 76 : 40; deg <= (flat2 ? 76 : 62); deg += 2) { let lo = 6, hi = 120; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; place(deg * Math.PI / 180, mid); const [a, b, c, d] = extent(); if ((b - a) / 2 * this.w > rect.width || (d - c) / 2 * this.h > rect.height) lo = mid; else hi = mid; } const score = hi * (1 - (deg - 40) * 0.006); if (!best || score < best.score) best = { score, pitch: deg * Math.PI / 180, dist: hi }; }
       place(best.pitch, best.dist); const [a, b, c, d] = extent(); this.pose = { ...best, dx: ((a + b) / 2 + 1) / 2 * this.w - (rect.left + rect.width / 2), dy: (1 - (c + d) / 2) / 2 * this.h - (rect.top + rect.height / 2) };
     }
     const p = this.pose; place(p.pitch, p.dist, yaw); this.cam.setViewOffset(this.w, this.h, p.dx, p.dy, this.w, this.h);
@@ -169,18 +169,22 @@ export class View {
     this.spirits.forEach((p) => p.forEach((f) => { f.visible = false; })); for (const n of Object.values(this.numbers)) n.visible = false; for (const m of this.marks) m.visible = false;
     const tags = [], lift = Math.max(0.36, 17 / this.px) * 1.08 / Math.cos(this.pose.pitch);
     loop.ghosts.forEach((q, i) => { const w = q.tape.world; if (!q.alive && !(back && t <= q.brokeAt)) { this.mark(i, q); return; } const p = this.onTape(q.tape, t, this.spirits[i][w], dt, -aside); if (p && !back) { const same = tags.find((o) => o.w === w && Math.hypot(o.x - p.x, o.z - p.z) < 0.4 && Math.abs(o.y - p.y) < 0.4); if (same) same.n += ` ${q.tape.loop}`; else tags.push({ ...p, w, n: String(q.tape.loop) }); } });
-    for (const o of tags) { const key = `${o.w}:${o.n}`, s = this.numbers[key] ||= tag(o.n, C.pale[o.w], 0.82); if (s.parent !== this.world) this.world.add(s); this.label(s, o.x, o.y + 1.42, o.z); }
+    for (const o of tags) { const key = `${o.w}:${o.n}`, s = this.numbers[key] ||= tag(o.n, C.pale[o.w], 0.82); if (s.parent !== this.world) this.world.add(s); this.label(s, ...this.above(o, o.w)); }
     this.men.forEach((m) => { m.visible = false; }); this.names.forEach((n) => { n.visible = false; }); let last = null;
     (back ? loop.mine : loop.live).forEach((b, i) => {
       const s = b.seat, man = this.men[s]; let p;
-      if (back) p = this.onTape(b, t, man, dt, 0); else { if (b.out) return; const tape = loop.mine[i], q = Math.max(0, loop.t - 1), run = game.phase === 'run' && loop.t > 0 && !(tape.f[q] & OUT); p = { x: (run ? lerp(tape.x[q], b.x, k) : b.x) / U, y: (run ? lerp(tape.y[q], b.y, k) : b.y) / U, z: (run ? lerp(tape.z[q], b.z, k) : b.z) / U }; this.stand(man, p, run ? (b.x - tape.x[q]) / U : 0, run ? (b.z - tape.z[q]) / U : 0, b.firm || freeze, dt, game.phase === 'won'); }
-      if (!p || back || opt.names === false) return; let up = tags.some((o) => Math.hypot(o.x - p.x, (o.z - p.z)) < 0.75) ? lift : 0; if (last && Math.hypot(last.x - p.x, last.z - p.z) < 1) up = Math.max(up, last.up + lift); last = { ...p, up }; this.label(this.names[s], p.x, p.y + 1.45 + up, p.z);
+      if (back) p = this.onTape(b, t, man, dt, 0); else { if (b.out) return; const tape = loop.mine[i], q = Math.max(0, loop.t - 1), run = game.phase === 'run' && loop.t > 0 && !(tape.f[q] & OUT); p = { x: (run ? lerp(tape.x[q], b.x, k) : b.x) / U, y: (run ? lerp(tape.y[q], b.y, k) : b.y) / U, z: (run ? lerp(tape.z[q], b.z, k) : b.z) / U }; 
+        const a = opt.ahead?.seat === s ? opt.ahead : null; if (a) p = { x: lerp(a.was.x, a.now.x, k) / U, y: lerp(a.was.y, a.now.y, k) / U, z: lerp(a.was.z, a.now.z, k) / U }; // online, my own figure is drawn where my thumb already is
+        this.stand(man, p, a ? (a.now.x - a.was.x) / U : run ? (b.x - tape.x[q]) / U : 0, a ? (a.now.z - a.was.z) / U : run ? (b.z - tape.z[q]) / U : 0, b.firm || freeze, dt, game.phase === 'won'); }
+      if (!p || back || opt.names === false || this.table) return; let up = tags.some((o) => Math.hypot(o.x - p.x, (o.z - p.z)) < 0.75) ? lift : 0; if (last && Math.hypot(last.x - p.x, last.z - p.z) < 1) up = Math.max(up, last.up + lift); last = { ...p, up }; this.label(this.names[s], p.x, p.y + 1.45 + up, p.z);
     });
     this.routes(game, freeze && !opt.still);
     this.effects();
     if (this.frames++ % this.every === 0) this.r.render(this.scene, this.cam); // the browser tests draw fewer pictures, their computer has no graphics chip
   }
-  label(s, x, y, z) { const h = Math.max(0.36, 17 / this.px) * s.userData.size; s.scale.set(h * s.userData.w, h, 1); s.position.set(x, y, z); s.visible = true; }
+  // Where a ghost's number goes. On a table it lies on its player's side of the ghost and is turned towards them.
+  above(o, w) { const t = this.table, s = w ? -1 : 1; return t === 'tall' ? [o.x, o.y + 0.7, o.z + s * 0.72, w ? Math.PI : 0] : t === 'wide' ? [o.x - s * 0.72, o.y + 0.7, o.z, -s * Math.PI / 2] : [o.x, o.y + 1.42, o.z, 0]; }
+  label(s, x, y, z, turn = 0) { s.material.rotation = turn; const h = Math.max(0.36, 17 / this.px) * s.userData.size; s.scale.set(h * s.userData.w, h, 1); s.position.set(x, y, z); s.visible = true; }
   stand(f, p, vx, vz, ground, dt, happy) {
     const u = f.userData, fast = Math.hypot(vx, vz); f.visible = true; f.position.set(p.x, p.y, p.z);
     if (fast > 0.004) { const want = Math.atan2(vx, vz); let d = want - u.turn; d = Math.atan2(Math.sin(d), Math.cos(d)); u.turn += d * clamp(dt * 14); u.walk += fast * 7.5; } else if (happy) { let d = -u.turn; d = Math.atan2(Math.sin(d), Math.cos(d)); u.turn += d * clamp(dt * 8); }

@@ -1,5 +1,5 @@
 // Plays the built page like people do: real key presses and real touches, every room, two players and alone. Saves pictures of every screen.
-//   TOOLS=/path/with/node_modules node qa/play.mjs [keys|solo|sideways|upright|pads|frame|screens] [room ids]
+//   TOOLS=/path/with/node_modules node qa/play.mjs [keys|solo|sideways|upright|table|tableside|pads|frame|screens] [room ids]
 import { open, page, shots } from './lib.mjs';
 const want = process.argv.slice(2), run = (n) => !want.length || want.includes(n); // no words: everything, which takes long; see CLAUDE.md
 const b = await open(), url = `${b.url}dist/index.html`; let bad = 0;
@@ -7,7 +7,7 @@ const check = (ok, text) => { console.log(`${ok ? 'ok ' : 'BAD'} ${text}`); if (
 const state = (p) => p.evaluate(() => { const { game: g, screen } = globalThis.fracturedTime; return g ? { screen, phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, seats: g.seats, live: g.loop.live.map((q) => ({ x: q.x / 960, z: q.z / 960, vx: q.vx, vz: q.vz })), result: g.result, room: g.level.id } : { screen }; });
 // The written plans say where to walk; the walking itself is done with real keys and real touches.
 // The walker looks two steps ahead, since a key press takes that long to arrive.
-const look = (p) => p.evaluate(() => { const { game: g } = fracturedTime, m = globalThis.minds; return { phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, room: g.level.id, want: g.phase === 'run' ? g.loop.live.map((b, i) => { const w = m[i](b.ground ? { ...b, x: b.x + b.vx * 2, z: b.z + b.vz * 2 } : b, g.loop.t); return [w.x, w.z]; }) : [], result: g.result }; });
+const look = (p) => p.evaluate(() => { const { game: g } = fracturedTime, m = globalThis.minds; return { phase: g.phase, t: g.loop.t, n: g.number, seat: g.seat, room: g.level.id, want: g.phase === 'run' ? g.loop.live.map((b, i) => { const w = m[i](b.ground ? { ...b, x: b.x + b.vx * (globalThis.lookSteps || 2), z: b.z + b.vz * (globalThis.lookSteps || 2) } : b, g.loop.t); return [w.x, w.z]; }) : [], result: g.result }; });
 async function playPlan(p, plan, solo, hand, pictures = '') {
   let s;
   for (let k = 0; k < plan.length; k++) {
@@ -37,6 +37,14 @@ async function touches(p) {
   const walk = async (_, x, z) => { if (now === `${x},${z}`) return; now = `${x},${z}`; if (!x && !z) { held = false; return send('touchEnd', []); } if (!held) { held = true; await send('touchStart', [{ x: mid, y, id: 1 }]); } const r = Math.hypot(x, z); await send('touchMove', [{ x: mid + x / r * (4 + r * 0.34), y: y + z / r * (4 + r * 0.34), id: 1 }]); };
   return { walk, async nudge() { await walk(0, 0, 0); await walk(0, 0, -50); }, async swap() { await p.locator('.swap').tap(); } };
 }
+// Two thumbs at once, one at each end of the table. A push is always the way it goes on the glass.
+async function twoThumbs(p) {
+  const c = await p.context().newCDPSession(p), box = await Promise.all(['.s0 .stick', '.s1 .stick'].map((q) => p.locator(q).boundingBox())), mid = box.map((b2) => [b2.x + b2.width / 2, b2.y + b2.height / 2]), at = [null, null];
+  const send = (type) => c.send('Input.dispatchTouchEvent', { type, touchPoints: at.map((q, i) => q && { x: q[0], y: q[1], id: i + 1 }).filter(Boolean) });
+  const dir = (v, o) => (Math.abs(v) < 25 || Math.abs(v) < Math.abs(o) * 0.4 ? 0 : Math.sign(v) * 100); // straight pushes only: fewer messages, so they arrive in time
+  const walk = async (i, x0, z0) => { const x = dir(x0, z0), z = dir(z0, x0), r = Math.hypot(x, z), to = r ? [mid[i][0] + x / r * (4 + r * 0.34), mid[i][1] + z / r * (4 + r * 0.34)] : null; if (`${to}` === `${at[i]}`) return; if (!to) { const q = at[i]; at[i] = null; return c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: q[0], y: q[1], id: i + 1 }] }); } if (!at[i]) { at[i] = mid[i]; await send('touchStart'); } at[i] = to; await send('touchMove'); };
+  return { walk, async nudge() { await walk(0, 0, 0); await walk(0, 0, -50); } };
+}
 const LEVELS = (await import('../src/rules/levels.js')).LEVELS;
 const only = want.filter((w) => LEVELS.some((l) => l.id === w)), rooms = only.length ? LEVELS.filter((l) => only.includes(l.id)) : LEVELS;
 const goTo = async (p, l, solo, press) => { await p[press]('#roomsBtn'); await p[press](solo ? '#asOne' : '#asTwo'); await p[press](`#roomList button >> nth=${LEVELS.indexOf(l)}`); };
@@ -52,6 +60,11 @@ for (const [name, w, h] of [['keyboard', 1280, 720], ['sideways', 852, 393], ['u
   if (want.length && !want.includes(name === 'keyboard' ? 'solo' : name)) continue;
   const touch = name !== 'keyboard', press = touch ? 'tap' : 'click', p = await page(b.browser, url, w, h, touch);
   for (const l of rooms) { await goTo(p, l, true, press); const s = await playPlan(p, l.soloPlan, true, touch ? await touches(p) : keyboard(p, true), touch ? `touch-${name}` : ''); check(won(s, l, true), `one person, ${touch ? `thumbs, phone ${name}` : 'keyboard'}, finishes ${l.name}, loops: ${s.result?.used}`); if (s.phase !== 'won') { await p[press]('#pauseBtn'); await p[press]('#quit'); continue; } await end(p); await p.screenshot({ path: `${shots}/solo-${name}-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); }
+  check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
+}
+for (const [name, w, h] of [['table', 393, 852], ['tableside', 852, 393]]) if (run(name)) {
+  const p = await page(b.browser, url, w, h, true); await p.evaluate(() => { globalThis.lookSteps = 3; }); await p.tap('#play2'); await p.tap('#onTable'); await p.tap('#pauseBtn'); await p.tap('#quit');
+  for (const l of rooms) { await goTo(p, l, false, 'tap'); await p.waitForTimeout(150); const s = await playPlan(p, l.plan, false, await twoThumbs(p), name); check(won(s, l), `two people across a ${name === 'table' ? 'standing' : 'lying'} phone finish ${l.name}, loops: ${s.result?.used}`); if (s.phase !== 'won') { await p.screenshot({ path: `${shots}/${name}-${l.id}-failed.png` }); await p.tap('#pauseBtn'); await p.tap('#quit'); continue; } await end(p); await p.screenshot({ path: `${shots}/${name}-${l.id}-end.png` }); await p.evaluate(() => (document.querySelector('#endHome').hidden ? document.querySelector('#next') : document.querySelector('#endHome')).click()); }
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
 }
 // Two pretend controllers, seen by the page exactly as the browser reports real ones.
@@ -84,7 +97,7 @@ if (run('screens')) {
   await p.click('#asTwo'); await p.click('#roomList button >> nth=2'); await playPlan(p, LEVELS[2].plan.slice(0, 1), false, keyboard(p, false)); await phase('freeze'); await p.click('.s0 .redo'); await p.keyboard.press('KeyW'); await p.waitForFunction(() => fracturedTime.game.loop.ghosts.some((g) => !g.alive)); await p.waitForTimeout(150); await pic('broken'); check((await p.textContent('#news')).includes('the gate was shut'), 'says why a ghost broke');
   check(!p.errors.length, `no errors ${p.errors}`); await p.context().close();
   // two people on one touch screen at the same time
-  const q = await page(b.browser, url, 1180, 820, true); await q.tap('#play2'); const c = await q.context().newCDPSession(q), at = async (sel) => { const r = await q.locator(sel).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, A = await at('.s0 .stick'), B = await at('.s1 .stick');
+  const q = await page(b.browser, url, 1180, 820, true); await q.tap('#play2'); await q.tap('#sideBySide'); const c = await q.context().newCDPSession(q), at = async (sel) => { const r = await q.locator(sel).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, A = await at('.s0 .stick'), B = await at('.s1 .stick');
   await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...A, id: 1 }, { ...B, id: 2 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: A.x, y: A.y - 40, id: 1 }, { x: B.x + 40, y: B.y, id: 2 }] }); await q.waitForTimeout(250);
   const s = await state(q); check(s.live[0].z < 6 && s.live[1].x > 5.6, 'two thumbs on one screen move two players'); await q.screenshot({ path: `${shots}/screen-ipad-two.png` }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await q.context().close();
 }

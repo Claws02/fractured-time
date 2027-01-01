@@ -24,5 +24,5 @@ let html = readFileSync(join(root, 'index.html'), 'utf8');
 const put = (from, to) => { if (!html.includes(from)) throw new Error(`missing ${from}`); html = html.replace(from, () => to); };
 html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, ''); // the host of a single file sets its own
 put('<link rel="stylesheet" href="css/game.css">', `<style>\n${readFileSync(join(root, 'css/game.css'), 'utf8')}</style>`);
-put('<script type="module" src="src/app/main.js"></script>', `<script type="module">\n${out.join('\n')}</script>`);
+put('<script type="module" src="src/app/main.js"></script>', `<script type="module">\nglobalThis.FRACTURED_ONE_FILE = true; // this copy can't reach other screens, so it points to the web page\n${out.join('\n')}</script>`);
 mkdirSync(join(root, 'dist'), { recursive: true }); writeFileSync(join(root, 'dist/index.html'), html); console.log(`dist/index.html, ${(html.length / 1024).toFixed(0)} KB`);

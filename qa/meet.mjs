@@ -1,0 +1,12 @@
+// A tiny public meeting point (a Nostr relay) for tests, so two pages can find each other and make a real connection with no internet.
+import { createServer } from 'node:http'; import { createHash } from 'node:crypto';
+export function meetingPoint(port) {
+  const people = new Set(), fits = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) && Object.entries(f).every(([k, v]) => k[0] !== '#' || e.tags.some((t) => t[0] === k.slice(1) && v.includes(t[1])));
+  const server = createServer(); server.on('upgrade', (q, s) => {
+    s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(`${q.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')}\r\n\r\n`);
+    const me = { subs: new Map(), say(m) { const b = Buffer.from(JSON.stringify(m)), h = b.length < 126 ? Buffer.from([0x81, b.length]) : b.length < 65536 ? Buffer.from([0x81, 126, b.length >> 8, b.length & 255]) : (() => { const x = Buffer.alloc(10); x[0] = 0x81; x[1] = 127; x.writeBigUInt64BE(BigInt(b.length), 2); return x; })(); s.write(Buffer.concat([h, b])); } }; people.add(me); let buf = Buffer.alloc(0), part = [];
+    s.on('data', (d) => { buf = Buffer.concat([buf, d]); for (;;) { if (buf.length < 2) return; let n = buf[1] & 127, at = 2; if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); at = 4; } else if (n === 127) { if (buf.length < 10) return; n = Number(buf.readBigUInt64BE(2)); at = 10; } if (buf.length < at + 4 + n) return; const k = buf.subarray(at, at + 4), b = Buffer.from(buf.subarray(at + 4, at + 4 + n)), op = buf[0] & 15, fin = buf[0] & 128; for (let i = 0; i < n; i++) b[i] ^= k[i & 3]; buf = buf.subarray(at + 4 + n); if (op === 8) { s.end(); return; } if (op > 8) continue; part.push(b); if (fin) { const t = Buffer.concat(part).toString(); part = []; try { got(JSON.parse(t)); } catch { /* not for us */ } } } });
+    const got = ([t, a, ...f]) => { if (t === 'REQ') { me.subs.set(a, f); me.say(['EOSE', a]); } else if (t === 'CLOSE') me.subs.delete(a); else if (t === 'EVENT') { me.say(['OK', a.id, true, '']); for (const p of people) for (const [id, fs] of p.subs) if (fs.some((x) => fits(x, a))) p.say(['EVENT', id, a]); } };
+    s.on('close', () => people.delete(me)); s.on('error', () => people.delete(me));
+  }); server.listen(port, '127.0.0.1'); return server;
+}

@@ -6,10 +6,10 @@
 | The verb | Go somewhere useful and be there when somebody needs it |
 | The squeeze | Your ghost has ten seconds: stay and hold, or move on and do a second job |
 | Scoring | Get home in as few loops as you can. One star for home, two for the fewest possible (2 or 3 loops for two people, 3 or 4 alone) |
-| Players and screens | One screen. Two people: both alive in every loop. Alone: one of the two each loop, and a ghost at its door counts as home |
+| Players and screens | One screen, side by side or flat on a table with a joystick at each end. Or a TV with one or two phones as remotes. Or two people online, each on their own screen. Two people: both alive in every loop. Alone: one of the two each loop, and a ghost at its door counts as home |
 | Controls | One stick and ▸▸. ▸▸ held by everybody runs the loop at 5x, held in the freeze it takes back your newest ghost. No jump, on purpose: lifts, bridges and stairs do the climbing, so rooms stay small and the puzzle is never a test of fingers |
 | Devices | Two people on one keyboard, two controllers, or two sets of thumbs on one tablet or phone. The whole room is always in view, upright phones included; while time is stopped you can drag to look around |
-| Home | Four buttons stacked at the bottom, as Caleb asked: Just me, Two players (each goes to the first room you have not finished), Rooms, Settings. Above or beside them a room plays itself |
+| Home | Buttons stacked at the bottom, as Caleb asked: Just me, Two players, TV and online, Rooms, Settings. On a touch screen Two players asks: flat on the table, or side by side. Above or beside them a room plays itself |
 | First minute | 0 s: each stands on their own bridge, *Get everyone home*. 5 s: they fall through the friend's bridge, *That bridge is only there for Moon*. 15 s: rewind, ghosts light the bridges, dots show where they will go. 60 s: both home |
 | A loop | Frozen until somebody moves, then 10 s, last 3 tick faster, 1 s rewind (half after loop five) |
 | The end | Everybody in their own door at once. Loops used, fewest possible, *Next room*, *Again*, *Home* |
